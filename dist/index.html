@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fafbf7">
+  <meta name="description" content="Osobný tréner VŠP na bilingválne gymnázium. Päť typov úloh, malé nápovedy a tvoj tréningový denník.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Bystro">
+  <title>Bystro · Tréning VŠP</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="preload" href="./fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./icons.css">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./content.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./own.js"></script>
+  <script defer src="./session.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Preskočiť na úlohu</a>
+  <header class="topbar">
+    <div class="shell top-inner">
+      <a class="brand" href="#trening" aria-label="Bystro – tréning">
+        <img src="./icons/icon-192.png" width="42" height="42" alt="">
+        <span>Bystro</span>
+      </a>
+      <nav class="main-nav" aria-label="Hlavná navigácia">
+        <a class="nav-link" id="nav-training" href="#trening"><i class="ic i-notebook" aria-hidden="true"></i>Tréning</a>
+        <a class="nav-link" id="nav-history" href="#zaznamy"><i class="ic i-records" aria-hidden="true"></i>Záznamy</a>
+      </nav>
+      <button type="button" class="btn nav-own" id="open-own"><i class="ic i-plus" aria-hidden="true"></i>Vlastná úloha</button>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="school-label"><i aria-hidden="true" class="ic i-grade"></i>8. ročník</div>
+        <h1 id="hero-title">Tréning VŠP</h1>
+        <p id="hero-sub">Príprava na bilingválne gymnázium.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true"><img src="./icons/studium.webp" alt=""></div>
+    </section>
+    <div id="workspace" tabindex="-1"><noscript>Na tréning si zapni JavaScript v prehliadači.</noscript></div>
+    <footer class="footer">
+      <span id="storage-status"><i class="ic i-save" aria-hidden="true"></i>Priebeh sa ukladá v tomto zariadení.</span>
+      <button class="text-btn" type="button" id="install"><i class="ic i-phone" aria-hidden="true"></i>Pridať na plochu</button>
+    </footer>
+  </main>
+  <dialog id="panel" aria-labelledby="dialog-title"></dialog>
+  <div class="sr-only" id="announcer" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

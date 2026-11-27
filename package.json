@@ -1,0 +1,9 @@
+{
+  "name": "bystro-vsp",
+  "private": true,
+  "scripts": {
+    "start": "node serve.cjs",
+    "dev": "node serve.cjs",
+    "test": "node test.cjs"
+  }
+}
