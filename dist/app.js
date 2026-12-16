@@ -1,6 +1,7 @@
 (() => {
   "use strict";
-  const E = BystroEngine, S = BystroSession, Own = BystroOwn;
+  const E = BystroEngine, S = BystroSession, Own = BystroOwn, Words = BystroWords;
+  const Study = BystroStudy, Coach = BystroCoach;
   const $ = selector => document.querySelector(selector);
   const key = "bystro.trening.v1";
   const workspace = $("#workspace"), dialog = $("#panel");
@@ -67,16 +68,31 @@
     showRoute();
   }
   function showRoute() {
-    view = location.hash === "#zaznamy" || (!location.hash && !state.active && state.history.length) ? "history" : "training";
+    view = "training";
+    if (location.hash === "#synonyma") view = "words";
+    if (location.hash === "#zahady") view = "cases";
+    if (location.hash === "#zaznamy" || (!location.hash && !state.active && state.history.length)) view = "history";
     if (view === "training" && !state.active) { S.start(state); save(); }
-    const history = view === "history";
-    for (const [id, active] of [["nav-history", history], ["nav-training", !history]]) {
-      if (active) idFor(id).setAttribute("aria-current", "page");
-      else idFor(id).removeAttribute("aria-current");
+    if (view === "words" && !state.words) {
+      state.words = Words.newGame();
+      Words.next(state.words);
+      save();
     }
-    $("#hero-title").textContent = history ? "Moje záznamy" : "Tréning VŠP";
-    $("#hero-sub").textContent = history ? "Prehľad dokončených tréningov." : "Príprava na bilingválne gymnázium.";
-    document.title = (history ? "Záznamy" : "Tréning VŠP") + " · Bystro";
+    for (const link of document.querySelectorAll(".nav-link")) {
+      if (link.id === "nav-" + view) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    const [title, subtitle] = {
+      training: ["Tréning VŠP", "Príprava na bilingválne gymnázium."],
+      history: ["Moje záznamy", "Tréningy, slovné hry a vyriešené záhady."],
+      cases: ["Záhady", "Zbieraj stopy a odhaľ, čo sa stalo."],
+      words: ["Lov na synonymá", "Skladaj slová a skúšaj ich v nových vetách."]
+    }[view];
+    document.body.classList.toggle("word-view", view === "words" || view === "cases");
+    document.body.classList.toggle("case-view", view === "cases");
+    $("#hero-title").textContent = title;
+    $("#hero-sub").textContent = subtitle;
+    document.title = title + " · Bystro";
     render();
   }
   function resetNotices() { invalid = ""; reviewMessage = ""; }
@@ -113,9 +129,25 @@
     const result = S.answer(entry, value);
     invalid = result.invalid || "";
     if (!invalid) { entry.review = false; reviewMessage = ""; }
+    if (result.ok) {
+      const unsure = ["unsure", "guess"].includes(entry.confidence);
+      const ordinal = state.active.past.filter(r => !r.own).length + 1;
+      if (unsure || (!entry.task.own && ordinal % 3 === 0)) {
+        const explain = entry.confidence === "unsure" || (unsure && state.active.past.some(r => r.type === entry.task.type && r.uncertain));
+        const item = explain ? Coach.steps(entry.task, result.answer)[0] : Coach.challenge(entry.task);
+        if (item) entry.challenge = { item, explain, ...Study.question(item) };
+      }
+    } else if (!invalid && entry.confidence === "sure" && entry.attempts.length === 1) {
+      startGuide(entry);
+    }
     save(); render();
     if (result.invalid) { focus("answer"); announce(result.invalid); }
-    else if (result.ok) { focus("reason"); announce("Správne. Ako si rozmýšľal?"); }
+    else if (entry.guide || entry.challenge) {
+      focus("follow-up");
+      idFor("follow-up").scrollIntoView({ block: "nearest" });
+      announce(result.ok ? "Správne. Skús ešte jednu otázku." : "Skúsme to po krokoch.");
+    }
+    else if (result.ok) { focus("reason"); announce("Správne. Ako si na to prišla?"); }
     else { focus("answer"); idFor("answer")?.select(); announce(E.feedback(entry.task, result.answer)); }
   }
   function difficulty(level) {
@@ -141,6 +173,68 @@
   }
   function note(cls, title, symbol, message) {
     return el("div", "note " + cls, title && el("p", "note-heading", icon(symbol), title), message && el("p", "", message));
+  }
+  function confidence(entry) {
+    const row = el("div", "confidence", el("span", "", "Ako si veríš?"));
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Istota pred odpoveďou, nepovinné");
+    for (const [key, label] of [["sure", "Viem to"], ["unsure", "Váham"], ["guess", "Tipujem"]]) {
+      const chip = button(label, null, "confidence-choice", () => {
+        entry.confidence = entry.confidence === key ? "" : key;
+        for (const b of row.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === chip && !!entry.confidence));
+        save();
+      });
+      chip.setAttribute("aria-pressed", String(key === entry.confidence));
+      row.append(chip);
+    }
+    return row;
+  }
+  function quickQuestion(item, progress, answer = i => Study.choose(progress, i)) {
+    const title = el("h3", "follow-title", item.question);
+    title.id = "follow-up"; title.tabIndex = -1;
+    const box = el("div", "quick-question", title);
+    if (!progress.solved) {
+      const options = el("div", "quick-choices");
+      for (const i of progress.order) {
+        const option = button(item.options[i][0], null, "choice", () => {
+          answer(i);
+          updatePage("follow-feedback", item.options[i][1]);
+        });
+        option.disabled = progress.attempts.includes(i);
+        options.append(option);
+      }
+      box.append(options);
+    }
+    if (progress.attempts.length) {
+      const [label, explanation] = item.options[progress.attempts.at(-1)];
+      const feedback = progress.solved ? note("good", label, "circle", explanation)
+        : note("error", "Skús to znova", "pen", explanation);
+      feedback.id = "follow-feedback"; feedback.tabIndex = -1;
+      box.append(feedback);
+    }
+    return box;
+  }
+  function startGuide(entry) {
+    const items = Coach.steps(entry.task, entry.attempts.at(-1).answer);
+    if (items.length) entry.guide = { items, index: 0, progress: Study.question(items[0]) };
+  }
+  function guideBox(entry) {
+    const guide = entry.guide;
+    const { items, index, progress } = guide;
+    const retry = () => {
+      delete entry.guide;
+      updatePage("answer");
+      idFor("answer").select();
+    };
+    const box = el("div", "follow-box", el("p", "eyebrow", icon("message"), "Tip „" + entry.attempts.at(-1).answer +
+      "“ nesedí · krok " + (index + 1) + " z " + items.length), quickQuestion(items[index], progress));
+    if (progress.solved && index + 1 < items.length) box.append(button("Ďalší krok", null, "btn", () => {
+      guide.index++;
+      guide.progress = Study.question(items[guide.index]);
+      updatePage("follow-up");
+    }));
+    box.append(button("Späť k odpovedi", null, progress.solved && index + 1 === items.length ? "btn primary" : "text-btn", retry));
+    return box;
   }
   function answerArea(entry) {
     const t = entry.task;
@@ -169,13 +263,21 @@
     });
     const check = button("Skontrolovať", "check", "btn primary");
     check.type = "submit";
+    if (!entry.attempts.length) form.append(confidence(entry));
     form.append(caption, el("div", "answer-line", input, check));
     form.addEventListener("submit", event => { event.preventDefault(); submitAnswer(input.value); });
     if (invalid) form.append(note("error", "", "", invalid));
     return form;
   }
-  function reasoning(entry) {
-    const { input, caption } = field("textarea", "reason", "Ako si rozmýšľal?", entry.reason, "Zapíš svoj postup…");
+  function reasoning(entry, question) {
+    question ||= {
+      series: "Aké pravidlo si použila na posledný krok?",
+      order: "Ktorá podmienka ti pomohla určiť poradie?",
+      truth: "Ktorý výrok si overila ako prvý a prečo?",
+      analogy: "Aký vzťah majú slová v oboch dvojiciach?",
+      reading: "Ktorá časť textu podporuje tvoju odpoveď?"
+    }[entry.task.type];
+    const { input, caption } = field("textarea", "reason", question, entry.reason, "Zapíš svoj postup…");
     caption.append(el("span", "muted", "(nepovinné)"));
     input.maxLength = 1800; input.rows = 2;
     input.addEventListener("input", () => { entry.reason = input.value; save(); });
@@ -186,7 +288,7 @@
     const ordinal = session.past.filter(r => !r.own).length + 1;
     const meta = el("div", "task-meta",
       el("span", "category", el("span", "category-icon", icon(type.icon)), type.name),
-      el("span", "task-number", t.own ? "Vlastná úloha" : "Úloha " + ordinal), difficulty(t.level));
+      el("span", "task-number", t.own ? "Vlastná úloha" : entry.scheduled ? "Opakovanie" : "Úloha " + ordinal), difficulty(t.level));
     const heading = el("h2", "task-title", t.title);
     heading.id = "task-heading"; heading.tabIndex = -1;
     const body = el("div", "task-body", heading, t.intro && el("p", "intro", t.intro), problem(t));
@@ -196,12 +298,26 @@
       body.append(box);
     }
     const last = entry.attempts[entry.attempts.length - 1];
-    if (last && !entry.solved) body.append(note("error", "Skús to ešte raz", "pen", E.feedback(t, last.answer)));
     if (entry.solved) {
-      body.append(note("good", "Správne · " + last.answer, "circle", ""), reasoning(entry));
+      const unsure = ["unsure", "guess"].includes(entry.confidence);
+      body.append(note("good", "Správne · " + last.answer, "circle", unsure && !t.own ? "Podobnú úlohu si ešte zopakujeme." : ""));
+      if (entry.challenge) body.append(el("div", "follow-box",
+        el("p", "eyebrow", icon("grade"), entry.challenge.explain ? "Prečo to platí?" : "Teraz učíš ty · nájdi chybu"),
+        quickQuestion(entry.challenge.item, entry.challenge)));
+      body.append(reasoning(entry));
       const compare = el("details", "", el("summary", "", "Porovnať postup"), el("p", "", E.proof(t)));
       body.append(el("div", "next-actions", compare, button(t.own ? "Späť k tréningu" : "Ďalšia úloha", null, "btn primary", next)));
+    } else if (entry.guide) {
+      body.append(guideBox(entry));
     } else {
+      if (last) {
+        const feedback = note("error", "Skús to ešte raz", "pen", E.feedback(t, last.answer));
+        feedback.append(button("Prejsť po krokoch", "message", "text-btn", () => {
+          startGuide(entry);
+          updatePage("follow-up");
+        }));
+        body.append(feedback);
+      }
       body.append(answerArea(entry));
       if (last) body.append(reasoning(entry));
     }
@@ -230,9 +346,14 @@
       else if (done) { const badge = el("span", "row-status", icon("check"), el("span", "sr-only", "Precvičené")); row.append(badge); }
       return row;
     });
+    const reminder = Study.nextReview(state.reviews);
+    const teaser = el("a", "case-link", icon("review"), state.caseId != null ? BystroCases[state.caseId].title :
+      !state.cases?.[0] ? "Kam zmizol školský pohár?" : "Otvoriť záhady");
+    teaser.href = "#zahady";
     return el("aside", "card side-card", el("h2", "side-title", icon("target"), "Tvoj tréning"),
-      el("div", "stats", stat(solved.length, "Vyriešené"), stat(solved.filter(e => !e.hints).length, "Bez nápovedy")),
-      el("h3", "side-sub", "Poradie úloh"), el("ol", "type-list", ...rows),
+      el("div", "stats", stat(solved.length, "Vyriešené"), stat(solved.filter(S.independent).length, "Samostatne")),
+      reminder && el("p", "review-date", icon("repeat"), reminder),
+      el("h3", "side-sub", "Typy úloh"), el("ol", "type-list", ...rows), teaser,
       button("Ukončiť tréning", "flag", "text-btn end-btn", finish));
   }
   function openReview() {
@@ -304,6 +425,282 @@
     if (t.choices) lines.push("Možnosti: " + t.choices.join(" / "));
     return lines.filter(Boolean).join("\n");
   }
+  function updatePage(focusId, message) {
+    save();
+    render();
+    if (focusId) {
+      focus(focusId);
+      idFor(focusId)?.scrollIntoView({ block: "nearest" });
+    }
+    if (message) announce(message);
+  }
+  function wordKey(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.target.matches("input,textarea,select")) return;
+    const turn = state.words.current;
+    if (turn.solved || turn.choices) return;
+    if (event.key === "Enter" && !event.target.matches("a,button")) {
+      event.preventDefault();
+      $("#check-word").click();
+      return;
+    }
+    if (event.key === "Backspace") {
+      event.preventDefault();
+      const last = turn.slots.reduce((pos, tile, i) => tile !== null && !turn.locked.includes(i) ? i : pos, -1);
+      if (last < 0) return;
+      Words.remove(turn, last);
+    } else if (/^\p{L}$/u.test(event.key)) {
+      Words.typeLetter(turn, event.key.toLocaleLowerCase("sk"));
+    } else return;
+    updatePage(Words.ready(turn) ? "check-word" : "word-board");
+  }
+  function wordBoard(turn) {
+    const slots = el("div", "word-slots");
+    const rack = el("div", "word-rack");
+    const board = el("div", "word-board", slots, rack);
+    board.id = "word-board";
+    board.tabIndex = -1;
+    board.setAttribute("role", "group");
+    board.setAttribute("aria-label", "Tvoja odpoveď. " + turn.slots.map(i => i === null ? "medzera" : turn.tiles[i]).join(", "));
+    turn.slots.forEach((tile, pos) => {
+      const locked = turn.locked.includes(pos);
+      const letter = tile === null ? "" : turn.tiles[tile];
+      const slot = button(letter, null, "word-slot" + (locked ? " locked" : ""), () => {
+        Words.remove(turn, pos);
+        updatePage("letter-" + tile);
+      });
+      slot.disabled = locked || tile === null;
+      slot.setAttribute("aria-label", (pos + 1) + ". miesto, " + (locked ? letter + " je správne" : letter ? "vrátiť " + letter : "prázdne"));
+      slots.append(slot);
+    });
+    turn.tiles.forEach((letter, i) => {
+      const tile = button(letter, null, "letter-key", () => {
+        Words.place(turn, i);
+        const nextTile = turn.tiles.findIndex((_, j) => !turn.slots.includes(j));
+        updatePage(nextTile < 0 ? "check-word" : "letter-" + nextTile);
+      });
+      tile.id = "letter-" + i;
+      tile.disabled = turn.slots.includes(i);
+      tile.setAttribute("aria-label", "Pridať " + letter.toUpperCase());
+      rack.append(tile);
+    });
+    return board;
+  }
+  function recallOptions(turn) {
+    const options = el("div", turn.usage ? "usage-options" : "word-options");
+    for (const choice of turn.choices) {
+      const option = button(turn.usage ? wordSentence(choice) : choice, null, "choice", () => {
+        turn.guess = choice;
+        updatePage("check-word");
+      });
+      option.setAttribute("aria-pressed", String(turn.guess === choice));
+      option.disabled = turn.last === choice;
+      options.append(option);
+    }
+    return options;
+  }
+  function wordSentence(text, substitute) {
+    const [before, term, after] = text.split("*");
+    return el("span", "word-sentence", before, el("mark", "", substitute || term), after);
+  }
+  function wordProgress(game) {
+    const turn = game.current;
+    const number = game.round.length + (turn.solved ? 0 : 1);
+    const steps = el("span", "word-steps");
+    steps.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < Words.roundSize; i++) steps.append(el("b", i < game.round.length ? "done" : i === number - 1 ? "now" : ""));
+    return el("div", "task-meta", el("span", "category", icon(turn.choices ? "repeat" : "shapes"),
+      turn.usage ? "Význam slova" : turn.choices ? "Slovo v novej vete" : "Skladačka"),
+      el("span", "task-number", "Slovo " + number + " z " + Words.roundSize), steps);
+  }
+  function wordBook(game) {
+    const known = Object.keys(game.seen);
+    const count = known.filter(term => game.seen[term].mastered).length;
+    const progress = el("progress", "book-progress");
+    progress.max = Words.deck.length;
+    progress.value = known.length;
+    progress.setAttribute("aria-label", "Počet objavených slov");
+    const openBook = button("Prelistovať slovník", "book", "btn", () => {
+      const list = el("div", "word-list");
+      for (const term of known.slice().reverse()) {
+        if (term === game.current.term && !game.current.solved) continue;
+        const card = Words.byTerm.get(term);
+        list.append(el("details", "", el("summary", "", term + " – " + card.answer),
+          el("p", "", card.meaning), wordSentence(card.sentence)));
+      }
+      openDialog("Môj slovník", list);
+    });
+    const panel = el("aside", "card word-book", el("h2", "side-title", icon("library"), "Môj slovník"),
+      el("p", "word-count", el("strong", "", String(known.length)), " / " + Words.deck.length + " slov"), progress,
+      el("p", "help", known.length ? "Samostatne v novej vete " + count + " z " + known.length + "." : "Za každú vyriešenú dvojicu získaš zápis v slovníku."));
+    const reminder = Study.nextReview(game.seen);
+    if (reminder) panel.append(el("p", "review-date", icon("repeat"), reminder));
+    if (known.some(term => term !== game.current.term || game.current.solved)) panel.append(openBook);
+    const pairs = el("ul", "round-words");
+    for (const item of game.round) {
+      if (item.term === game.current.term && !game.current.solved) continue;
+      const card = Words.byTerm.get(item.term);
+      pairs.append(el("li", "", icon("circle"), el("span", "", el("strong", "", item.term), " – " + card.answer)));
+    }
+    if (pairs.childElementCount) panel.append(el("h3", "side-sub", "V tomto kole"), pairs);
+    else panel.append(el("p", "book-tip", "Slová, pri ktorých potrebuješ pomoc, sa vrátia skôr. Nabudúce ich skús nájsť v inej vete."));
+    return panel;
+  }
+  function wordPage(game) {
+    const turn = game.current;
+    const card = Words.byTerm.get(turn.term);
+    const sentence = turn.choices ? card.recall : card.sentence;
+    const answer = turn.choices ? card.term : card.answer;
+    const complete = game.round.length === Words.roundSize;
+    const usage = turn.usage && BystroUsage[card.term];
+    const heading = el("h2", "task-title", usage ? "V ktorej vete je slovo použité správne?" :
+      turn.choices ? "Ktoré slovo sa sem hodí?" : "Poskladaj synonymum");
+    heading.id = "word-title"; heading.tabIndex = -1;
+    const body = el("div", "task-body", heading, !usage && wordSentence(sentence));
+    const section = el("section", "card task-card word-card", wordProgress(game), body);
+    if (turn.solved) {
+      heading.textContent = complete ? "Kolo je hotové!" : "Správne!";
+      const learned = note("good", card.term + " – " + card.answer, "circle", card.meaning);
+      if (usage) learned.append(wordSentence(usage[0][0]), el("p", "", usage[0][1]));
+      else learned.append(wordSentence(sentence, answer));
+      body.append(learned);
+      if (usage) {
+        const why = el("details", "usage-why", el("summary", "", "Prečo ostatné vety nesedia?"));
+        for (const [text, reason] of usage.slice(1)) why.append(wordSentence(text), el("p", "", reason));
+        why.open = !!turn.misses;
+        body.append(why);
+      }
+      if (complete) body.append(el("p", "round-result", "Na prvý pokus bez pomoci ",
+        el("strong", "", game.round.filter(r => r.independent).length + " z " + Words.roundSize), ". Kolo nájdeš v záznamoch."));
+      else if (turn.hints || turn.misses) body.append(el("p", "help", "Toto slovo si ešte zopakujeme."));
+      body.append(reasoning(turn, "Čo vo vete ti pomohlo?"));
+      const nextWord = button(complete ? "Nové kolo" : "Ďalšie slovo", null, "btn primary", () => {
+        Words.next(game);
+        updatePage("word-title");
+      });
+      nextWord.id = "next-word";
+      body.append(el("div", "word-next", nextWord));
+    } else {
+      body.append(el("p", "intro", usage ? "Vyber vetu, v ktorej dáva slovo „" + card.term + "“ zmysel." :
+        turn.choices ? "Vyber náhradu za zvýraznené slovo. Význam vety sa musí zachovať."
+        : "Nahraď zvýraznené slovo. Ťukaj na písmená alebo píš na klávesnici."));
+      if (turn.hints) {
+        const help = note("hint-note", "Nápoveda", "bulb", card.clue);
+        if (turn.hints > 1) help.append(el("p", "", usage ? card.meaning : turn.choices ? "Hľadané slovo začína na „" + card.term[0].toUpperCase() + "“." : "Zelené písmená sú na správnom mieste."));
+        body.append(help);
+      }
+      if (turn.last) {
+        const feedback = usage ? usage.find(([text]) => text === turn.last)[1]
+          : turn.choices ? "Dosadíš „" + turn.last + "“. Znamená veta stále to isté?"
+          : turn.locked.length ? "Zelené písmená sedia. Preskup zvyšné písmená." : "Žiadne písmeno nebolo na správnom mieste. Skús začať iným.";
+        body.append(note("error", "Skús to znova", "pen", feedback));
+      }
+      body.append(turn.choices ? recallOptions(turn) : wordBoard(turn));
+      if (!turn.choices) {
+        const clear = button("Vrátiť písmená", "repeat", "text-btn", () => {
+          turn.slots.forEach((_, i) => Words.remove(turn, i));
+          updatePage("word-board");
+        });
+        clear.disabled = turn.slots.every((tile, i) => tile === null || turn.locked.includes(i));
+        body.append(el("div", "word-undo", clear));
+      }
+      const help = button(!turn.hints ? "Malá nápoveda" : usage ? "Význam slova" : turn.choices ? "Prvé písmeno" : "Odkryť písmeno", "bulb", "text-btn tool hint", () => {
+        Words.hint(turn);
+        updatePage("word-hint", turn.hints === 1 ? card.clue : usage ? card.meaning : "Písmeno je odkryté.");
+      });
+      help.id = "word-hint";
+      help.disabled = !Words.canHint(turn);
+      const check = button("Skontrolovať", "check", "btn primary", () => {
+        if (!Words.ready(turn)) return;
+        Words.check(game);
+        if (turn.solved && game.round.length === Words.roundSize) {
+          state.history.unshift({ words: true, date: Date.now(), report: Words.report(game) });
+        }
+        updatePage(turn.solved ? "next-word" : "word-title",
+          turn.solved ? "Správne. " + card.meaning : "Skús to znova.");
+      });
+      check.id = "check-word";
+      check.disabled = !Words.ready(turn);
+      section.append(el("div", "task-tools", help, check));
+    }
+    return el("div", "train-grid", section, wordBook(game));
+  }
+  function caseList() {
+    const list = el("div", "case-list");
+    BystroCases.forEach((story, id) => {
+      const game = state.cases?.[id];
+      const count = game ? game.solved.length + Number(!!game.current?.solved) : 0;
+      const complete = count === story.steps.length;
+      const status = complete ? "Vyriešené" : game ? "Stopy " + count + " zo " + story.steps.length : story.steps.length + " stopy";
+      const open = button(complete ? "Pozrieť rozuzlenie" : game ? "Pokračovať" : "Začať pátranie",
+        complete ? "book" : "review", complete ? "btn" : "btn primary", () => {
+          Study.startCase(state, id);
+          if (complete) Study.advanceCase(state);
+          updatePage("case-heading");
+        });
+      open.id = "case-" + id;
+      list.append(el("section", "card case-file",
+        el("div", "eyebrow", icon("folder"), "Prípad 0" + (id + 1), el("span", "", status)),
+        el("h2", "", story.title), el("p", "", story.intro), open));
+    });
+    return list;
+  }
+  function casePage() {
+    const id = state.caseId;
+    const story = BystroCases[id], game = state.cases?.[id];
+    if (!story || !game) return caseList();
+    const progress = game.current, number = game.solved.length;
+    const step = story.steps[number];
+    const count = number + Number(!!progress?.solved);
+    const heading = el("h2", "task-title", story.title);
+    heading.id = "case-heading"; heading.tabIndex = -1;
+    const body = el("div", "task-body", heading);
+    const back = button("Všetky záhady", "folder", "text-btn", () => {
+      delete state.caseId;
+      updatePage("case-" + id);
+    });
+    const section = el("section", "card task-card case-card",
+      el("div", "task-meta", back, el("span", "category", progress ?
+        "Stopa " + (number + 1) + " zo " + story.steps.length : "Prípad vyriešený")), body);
+    if (!progress) {
+      body.append(note("good", "Rozuzlenie", "circle", story.ending),
+        el("p", "intro", "Ktorá stopa ti najviac pomohla? V zápisníku si môžeš pripomenúť celý postup."));
+      const replay = button("Vyriešiť znova", "repeat", "btn", () => {
+        delete state.cases[id];
+        Study.startCase(state, id);
+        updatePage("case-heading");
+      });
+      const other = BystroCases.findIndex((_, i) => !state.cases[i] || state.cases[i].current);
+      if (other < 0) body.append(replay);
+      else body.append(el("div", "next-actions", replay, button("Ďalší prípad", "folder", "btn primary", () => {
+        Study.startCase(state, other);
+        updatePage("case-heading");
+      })));
+    } else {
+      if (!number) body.append(el("p", "intro", story.intro));
+      body.append(el("p", "passage", step.story));
+      if (progress.hints) body.append(note("hint-note", "Nápoveda", "bulb", step.hints.slice(0, progress.hints).join(" ")));
+      body.append(quickQuestion(step, progress, index => Study.caseAnswer(state, index)));
+      if (progress.solved) {
+        body.append(button(count === story.steps.length ? "Odhaliť rozuzlenie" : "Ďalšia stopa", "compass", "btn primary", () => {
+          Study.advanceCase(state);
+          updatePage("case-heading");
+        }));
+      } else {
+        const hint = button(progress.hints ? "Ďalšia nápoveda" : "Malá nápoveda", "bulb", "text-btn tool hint", () => {
+          const message = step.hints[progress.hints++];
+          updatePage("follow-up", message);
+        });
+        hint.disabled = progress.hints >= step.hints.length;
+        body.append(hint);
+      }
+    }
+    const notes = el("aside", "card notebook", el("h2", "side-title", icon("notebook"), "Zápisník"),
+      el("p", "help", count ? "Získané stopy · " + count + " zo " + story.steps.length : "Sem sa zapíše každá odhalená stopa."));
+    for (const clue of story.steps.slice(0, count)) {
+      notes.append(el("details", "", el("summary", "", clue.evidence), el("p", "", clue.options[0][1])));
+    }
+    return el("div", "train-grid", section, notes);
+  }
   function historyPage() {
     const wrap = el("section", "");
     const title = el("h2", "history-title", "Tréningový denník");
@@ -319,7 +716,8 @@
       const time = date.toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" });
       const rows = [["Dátum", day], ["Typy úloh", item.report.types], ["Čo išlo", item.report.success],
         ["Opakovaná chyba", item.report.repeated], ["Nabudúce", item.report.next]];
-      const details = el("details", "record-details", el("summary", "", day + " · " + time),
+      const details = el("details", "record-details", el("summary", "", day + " · " + time +
+        (item.words ? " · Synonymá" : item.mystery ? " · " + item.report.types : "")),
         el("dl", "report", ...rows.map(([label, value]) => el("div", "report-row", el("dt", "", label), el("dd", "", value)))));
       details.open = i === 0;
       wrap.append(el("article", "card record-card", details));
@@ -327,6 +725,14 @@
     return wrap;
   }
   function render() {
+    if (view === "cases") {
+      workspace.replaceChildren(casePage());
+      return;
+    }
+    if (view === "words") {
+      workspace.replaceChildren(wordPage(state.words));
+      return;
+    }
     workspace.replaceChildren(view === "history" ? historyPage() : el("div", "train-grid", taskCard(current(), state.active), sidebar(state.active)));
   }
   function closeDialog() {
@@ -417,6 +823,10 @@
     openDialog("Pridať na plochu", content);
   }
   $("#open-own").addEventListener("click", ownDialog);
+  $(".skip").addEventListener("click", e => {
+    e.preventDefault();
+    workspace.focus();
+  });
   $("#install").addEventListener("click", installation);
   $("#install").hidden = isInstalled();
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; });
@@ -431,6 +841,10 @@
     else showRoute();
   });
   document.addEventListener("keydown", e => {
+    if (view === "words" && !dialog.open) {
+      wordKey(e);
+      return;
+    }
     if (e.key === "Enter" && !e.isComposing && e.target.matches("input,textarea") && E.norm(e.target.value) === "koniec" && state.active) {
       e.preventDefault(); finish();
     }

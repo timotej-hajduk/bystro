@@ -1,19 +1,35 @@
 (() => {
   "use strict";
   const E = BystroEngine;
+  const Study = BystroStudy;
   const initialLevels = () => Object.fromEntries(E.types.map(t => [t.id, 1]));
   const newId = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
   const newState = () => ({ version: 1, active: null, history: [], levels: initialLevels(), variants: {}, next: 0 });
   const newEntry = task => ({ id: newId(), task, attempts: [], hints: 0, solved: false, draft: "", reason: "", review: false });
   const newSeed = () => Math.floor(Math.random() * 4294967296);
+  const example = task => JSON.stringify(task.values || task.people || task.pair || task.title);
 
   function standardTask(state) {
-    const type = E.types[state.next % E.types.length].id;
-    const level = state.levels[type];
+    const regular = E.types[state.next % E.types.length].id;
+    const previous = state.active?.past.at(-1);
+    const day = Study.today();
+    const due = !previous?.scheduled && Object.values(state.reviews || {})
+      .filter(item => item.dueDay <= day && item.type !== previous?.type)
+      .sort((a, b) => a.dueDay - b.dueDay)[0];
+    const type = due?.type || regular;
+    const level = due?.level || state.levels[type];
     const key = type + level;
-    const variant = state.variants[key] || 0;
-    const first = state.next === 0 && !state.history.length && !variant;
-    const entry = newEntry(E.generate(type, level, newSeed(), variant, first));
+    let variant = state.variants[key] || 0;
+    const first = type === "series" && state.next === 0 && !variant;
+    const seed = newSeed();
+    const review = state.reviews?.[key];
+    let task = E.generate(type, level, seed, variant, first);
+    // Avoid testing memory of the original numbers, names or text on a return visit.
+    for (let i = 1; i <= 4 && review?.example === example(task); i++) {
+      task = E.generate(type, level, seed + i * 104729, ++variant);
+    }
+    const entry = newEntry(task);
+    entry.scheduled = review?.dueDay <= day;
     state.variants[key] = variant + 1;
     return entry;
   }
@@ -23,21 +39,33 @@
   }
   function record(entry) {
     const { task, attempts, hints, solved, reason, id } = entry;
+    const uncertain = attempts.length > 0 && ["guess", "unsure"].includes(entry.confidence);
+    const challengeMissed = entry.challenge?.attempts.some(index => index !== 0) || false;
     return { id, type: task.type, level: task.level, rule: task.rule, own: !!task.own,
+      confidence: entry.confidence, uncertain, challengeMissed, scheduled: entry.scheduled,
       wrong: attempts.filter(a => !a.ok).length, tried: attempts.length > 0, hints, solved, reason };
   }
+  const independent = item => item.solved && !item.wrong && !item.hints && !item.uncertain && !item.challengeMissed;
   function entries(session) {
     return [...session.past, ...[session.held, session.current].filter(Boolean).map(record)];
   }
   function archive(state, entry) {
     const data = record(entry);
     state.active.past.push(data);
-    if (data.own) return;
-    let level = data.level;
-    if (data.solved && !data.wrong && !data.hints) level++;
-    else if (data.wrong >= 2 || data.hints >= 2) level--;
-    state.levels[data.type] = Math.max(1, Math.min(3, level));
-    if (data.solved) state.next++;
+    if (data.own || (!data.tried && !data.hints)) return;
+    const key = data.type + data.level;
+    const clean = independent(data);
+    // A regular task may also become due while it is open overnight.
+    if (!clean || data.scheduled || state.reviews?.[key]?.dueDay <= entry.answeredDay) {
+      state.reviews ??= {};
+      state.reviews[key] = { type: data.type, level: data.level, example: example(entry.task),
+        ...Study.schedule(state.reviews[key], clean, entry.answeredDay) };
+    }
+    if (state.levels[data.type] === data.level) {
+      if (clean) state.levels[data.type] = Math.min(3, data.level + 1);
+      else if (data.wrong >= 2 || data.hints >= 2) state.levels[data.type] = Math.max(1, data.level - 1);
+    }
+    if (data.solved && data.type === E.types[state.next % E.types.length].id) state.next++;
   }
   function answer(entry, value) {
     if (entry.solved) return { invalid: "Táto úloha je už vyriešená." };
@@ -46,6 +74,8 @@
     entry.draft = value;
     entry.attempts.push(result);
     entry.solved = result.ok;
+    entry.answeredDay = Study.today();
+    delete entry.guide;
     return result;
   }
   function next(state) {
@@ -84,7 +114,7 @@
     const counts = new Map();
     const practiced = E.unique(logs.filter(e => e.tried || e.hints || e.reason?.trim()).map(e => e.type));
     const solved = logs.filter(e => e.solved);
-    const independent = solved.filter(e => !e.wrong && !e.hints);
+    const unaided = solved.filter(independent);
     const mistakes = logs.filter(e => e.wrong > 0);
     // Count distinct exercises, so repeated guesses at one exercise never create a supposed pattern.
     for (const e of mistakes) {
@@ -95,12 +125,14 @@
     const repeatText = repeated.map(([k, n]) => errorNames[k] + " Stalo sa to v " + n + " úlohách.");
     let nextType;
     if (repeated.length) nextType = mistakes.find(e => (e.rule || e.type) === repeated[0][0]).type;
-    else nextType = (mistakes[0] || logs.find(e => e.hints) || logs.find(e => !e.solved))?.type;
+    else nextType = (mistakes[0] || logs.find(e => e.challengeMissed || e.uncertain || e.hints) || logs.find(e => !e.solved))?.type;
     let success = "Zatiaľ bez vyriešenej úlohy.";
-    if (independent.length) success = names(E.unique(independent.map(e => e.type))).join(", ") + " – samostatne na prvý pokus.";
+    if (unaided.length) success = names(E.unique(unaided.map(e => e.type))).join(", ") + " – samostatne na prvý pokus.";
     else if (solved.length) success = names(E.unique(solved.map(e => e.type))).join(", ") + " – podarilo sa nájsť riešenie.";
+    const revisit = logs.find(e => e.type === nextType && (e.uncertain || (e.confidence === "sure" && e.wrong) || e.challengeMissed));
+    const reminder = revisit ? "Ešte si precvič tento typ úlohy – " + names([revisit.type])[0] + ". " : "";
     return { types: names(practiced).join(", ") || "Zatiaľ žiadne.", success, repeated: repeatText.join(" ") || "Zatiaľ sa neukázala.",
-      next: nextType ? E.types.find(t => t.id === nextType).practice : "Pokračuj ďalším typom úlohy v poradí." };
+      next: reminder + (nextType ? E.types.find(t => t.id === nextType).practice : "Pokračuj ďalším typom úlohy v poradí.") };
   }
   function finish(state) {
     const s = state.active;
@@ -113,5 +145,5 @@
     state.active = null;
     return item;
   }
-  globalThis.BystroSession = { newState, start, entries, answer, next, putOwn, returnToHeld, finish, summary };
+  globalThis.BystroSession = { newState, start, entries, answer, next, putOwn, returnToHeld, finish, summary, independent };
 })();

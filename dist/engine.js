@@ -276,7 +276,7 @@
     if (t.type === "truth") {
       const m = t.people.map(name => norm(answer).split(" a ").includes(norm(name)) === t.wanted);
       const i = t.statements.findIndex((s, j) => m[j] !== statementValue(m, s));
-      if (i >= 0) return "Skontroluj výrok osoby " + t.people[i] + ". Sedí jeho pravdivosť s úlohou, ktorú si jej pridelil?";
+      if (i >= 0) return "Skontroluj výrok osoby " + t.people[i] + ". Sedí jeho pravdivosť s tým, či má táto osoba podľa teba klamať?";
     }
     if (t.type === "series") {
       if (t.rule === "step") return "Porovnaj krok z " + last(t.values) + " na " + answer + " s krokom medzi prvými dvoma číslami. Sú rovnako veľké?";
@@ -300,5 +300,5 @@
     return "Ďalšie číslo patrí do radu na " + (t.values.length % 2 === 0 ? "nepárnych" : "párnych") + " miestach.";
   }
   globalThis.BystroEngine = { types, rules, hints, norm, naturalList, seriesTask, generate, audit, grade, feedback, proof,
-    says, fitsOrder, statementValue, positions, truthAnswer, assignments, unique };
+    says, fitsOrder, statementValue, positions, truthAnswer, assignments, unique, shuffled };
 })();

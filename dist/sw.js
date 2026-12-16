@@ -1,7 +1,8 @@
 const CACHE_PREFIX = "bystro-vsp:" + self.registration.scope + ":";
-const CACHE = CACHE_PREFIX + "1";
+const CACHE = CACHE_PREFIX + "3";
 const ASSETS = [
-  "index.html", "style.css", "icons.css", "content.js", "engine.js", "own.js", "session.js", "app.js",
+  "index.html", "style.css", "icons.css", "content.js", "engine.js", "own.js", "session.js", "synonyms.js", "app.js",
+  "study.js", "coach.js", "cases.js", "usage.js",
   "manifest.webmanifest", "fonts/dm-sans.woff2", "fonts/icons.woff2", "icons/studium.webp",
   "icons/icon-32.png", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"
 ];

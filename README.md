@@ -8,13 +8,35 @@ Na počítači otvor [aplikáciu](dist/index.html). Na lokálny vývoj spusti z 
 
 Na iPhone otvor aplikáciu zo statického HTTPS hostingu. Na hosting sa nahráva obsah [priečinka dist](dist/). V Safari vyber **Zdieľať → Pridať na plochu**. Ak vidíš prepínač **Otvoriť ako webovú apku**, zapni ho. Po načítaní súborov sa v päte zobrazí informácia o pripravenosti na tréning bez internetu. [Návod od Apple](https://support.apple.com/sk-sk/guide/iphone/iphea86e5236/ios)
 
+## Tréning po krokoch
+
+Pred prvým pokusom môžeš označiť **Viem to**, **Váham** alebo **Tipujem**. Keď odpoveď nesedí, zvoľ **Prejsť po krokoch**. Ak si označíš **Viem to** a pomýliš sa, prvá otázka sa otvorí sama. Tréner sa pýta na konkrétny krok a po odpovedi vysvetlí, čo treba skontrolovať. K pôvodnej úlohe sa môžeš kedykoľvek vrátiť.
+
+Po správnom tipe alebo váhaní dostaneš doplňujúcu otázku. Občas sa úlohy vymenia a v časti **Teraz učíš ty** hľadáš chybu v cudzom postupe. Vlastný postup si môžeš zapísať a porovnať s riešením. Tréner vyhodnocuje odpovede na pripravené otázky. Voľný text poznámok nehodnotí.
+
+## Záhady
+
+Vyber si jeden z troch prípadov. Každý spája štyri stopy do príbehu. Ak sa zasekneš, môžeš si vypýtať jednu nápovedu za druhou. V zápisníku nájdeš odhalené stopy aj vysvetlenia. Rozpracované prípady ostanú uložené aj pri prepnutí na tréning. Vyriešený prípad sa zapíše do denníka.
+
+## Lov na synonymá
+
+V záložke **Synonymá** poskladaj z písmen náhradu za zvýraznené slovo. Písmená vyberaj ťuknutím alebo píš na klávesnici aj bez diakritiky. Ťuknutím na vložené písmeno ho vrátiš. Po chybe ostanú správne písmená na mieste.
+
+Pri každom z 36 slov ťa čaká aj hľadanie pôvodného slova v novej vete a výber jednej z troch viet, v ktorej slovo dáva zmysel. Po vyriešení si môžeš prečítať vysvetlenia ku všetkým trom vetám. Každé kolo má päť úloh a vlastný záznam.
+
+## Opakovanie
+
+Slová a typy úloh, pri ktorých si zaváhala, pomýlila sa alebo použila nápovedu, sa vracajú. Prvé opakovanie je na ďalší deň. Po samostatných odpovediach v plánovaných opakovaniach sa odstup predlžuje na 3, 7 a 30 dní. Nová chyba vráti odstup na jeden deň. Precvičovanie v ten istý deň ďalší termín neodsunie. Pri slovách sa striedajú krátke opakovania s novými slovami aj v rámci jedného dňa.
+
+Termíny, rozpracované úlohy a záznamy zostávajú v tom istom prehliadači na danom zariadení. Aktualizácia zachová doterajší priebeh. Staršie slová získajú termín pri najbližšom vyriešení.
+
 ## Vlastné zadania
 
 Aplikácia vie sama preveriť číselný rad so zvoleným pravidlom, poradie osôb, jednoduché výroky, známe slovné vzťahy a krátke texty s činnosťami. Príklady sú priamo vo formulári. Pri nejednoznačnom zadaní pomôže upresniť podmienky. Pri inom texte pripraví pôvodné zadanie s pravidlami tútora na skopírovanie do chatu.
 
 ## Overenie
 
-Príkaz `npm test` preverí jednoznačnosť úloh, možnosti logických zadaní, vlastné úlohy, prispôsobenie náročnosti a uzavretie tréningu.
+Príkaz `npm test` preverí generované a vlastné úlohy, pomoc po chybe, prispôsobenie náročnosti, termíny opakovania, slovné úlohy, záhady, záznamy a dostupnosť súborov bez internetu.
 
 Písmo DM Sans a ikony Lucide sa načítavajú lokálne. Licencie sú v [priečinku fonts](dist/fonts/). [Ilustráciu zošita](dist/icons/studium.webp) vytvoril vstavaný ImageGen.
 
