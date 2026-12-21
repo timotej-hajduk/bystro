@@ -26,6 +26,28 @@
     const [a, b, c] = v;
     const last = v[v.length - 1];
     const expected = E.audit(t).answers[0];
+    if (t.rule === "sum") {
+      return [
+        ask("Ako vznikne tretie číslo " + c + " z dvojice " + a + " a " + b + "?",
+          ["Sčítaním oboch čísel.", "Posuň sa o jedno miesto. Rovnaký vzťah má platiť aj v ďalšej trojici."],
+          [a === 0 ? "K druhému číslu pridám 1." : "Odčítaním prvého čísla od druhého.", "Zapíš si výpočet vrátane znamienok. Skús ho aj na ďalšej trojici."]),
+        yesNo("Keď od svojho tipu " + answer + " odčítaš " + last + ", zostane ti " + v.at(-2) + "?", answer === expected,
+          answer === expected ? "Odčítaním jedného sčítanca overíš druhý." : "Skontroluj, či sčítavaš práve posledné dve čísla.",
+          "Vezmi posledné dve čísla pred otáznikom a skús ich sčítať.")
+      ];
+    }
+    if (t.rule === "scale") {
+      const factor = (c - b) / (b - a);
+      return [
+        ask("Dĺžky prvých dvoch skokov sú " + Math.abs(b - a) + " a " + Math.abs(c - b) + ". Koľkokrát sa skok predĺžil?",
+          [factor === 2 ? "Dvakrát" : "Trikrát", "Skús týmto číslom vynásobiť prvý člen a porovnaj výsledok s druhým členom."],
+          [factor === 2 ? "Trikrát" : "Dvakrát", "Vydeľ druhý skok prvým. Zaujíma nás pomer skokov."]),
+        yesNo("Porovnaj " + b + " − " + factor + " × " + a + " a " + answer + " − " + factor + " × " + last +
+          ". Vyjde rovnaká oprava?", answer === expected,
+          answer === expected ? "Násobenie aj následná úprava sedia." : "K poslednému násobku použi rovnakú opravu ako na začiatku. Daj pozor na znamienko.",
+          "V oboch výpočtoch začni násobením. Potom porovnaj rozdiely.")
+      ];
+    }
     if (t.rule === "woven") {
       const odd = v.length % 2 === 0;
       const row = v.filter((_, i) => i % 2 === v.length % 2);
@@ -39,7 +61,7 @@
     if (t.rule === "ratio") {
       const fits = answer === expected;
       return [
-        ask("Ako vždy zistíš, čím sa násobí pri prechode z " + a + " na " + b + "?",
+        ask("Ako pri ľubovoľnej dvojici s nenulovým prvým číslom vždy zistíš násobok?",
           ["Druhé vydelím prvým.", "Podiel hovorí, čím treba vynásobiť prvé číslo."],
           ["Od druhého odčítam prvé.", "Odčítaním zistíš rozdiel. Hľadáš číslo, ktorým násobíš."]),
         yesNo("Keď vynásobíš " + last + " tým istým číslom, vyjde tvoj tip?", fits,
@@ -124,7 +146,17 @@
     maker: ["Dielo a jeho tvorca", "Dielo a jeho publikum"],
     convert: ["Dva opačné deje", "Dve pomenovania toho istého deja"],
     unit: ["Veličina a jej jednotka", "Veličina a merací prístroj"],
-    science: ["Veda a predmet jej skúmania", "Veda a jej zakladateľ"]
+    science: ["Veda a predmet jej skúmania", "Veda a jej zakladateľ"],
+    opposite: ["Osoby s opačným postojom", "Dve pomenovania tej istej osoby s rovnakým postojom"],
+    synonym: ["Slová s podobným významom", "Slová s opačným významom"],
+    thousand: ["Tisíc menších jednotiek tvorí jednu väčšiu.", "Sto menších jednotiek tvorí jednu väčšiu."],
+    amendment: ["Dokument a text, ktorý ho mení alebo dopĺňa", "Dokument a názov jeho prvej časti"],
+    meaning: ["Slovo a vysvetlenie jeho významu", "Slovo a opis jeho opaku"],
+    grammar: ["Slovný druh a spôsob jeho ohýbania", "Slovný druh a vetný člen"],
+    boundary: ["Dve rovnaké hranice zapísané rôznymi slovami", "Hranice, ktoré sa líšia presne o jedného človeka"],
+    chronology: ["Pojem a spôsob usporiadania, ktorý označuje", "Pojem a názov príslušnej meracej jednotky"],
+    scale: ["Dĺžka na mape a skutočná vzdialenosť", "Tá istá dĺžka na mape vyjadrená v inej jednotke"],
+    negation: ["Výrok a jeho presné popretie", "Dve vyjadrenia tej istej myšlienky"]
   };
   function analogySteps(t, answer) {
     const key = Object.keys(BystroContent.relations).find(k =>
@@ -155,20 +187,32 @@
     "body": ["Počet bodov aj hlas publika", "Iba najvyšší počet bodov", "Porovnaj počet bodov s hranicou na postup.", "Skontroluj hlas publika."],
     "včas": ["Termín doručenia aj obal podľa materiálu", "Len to, ktorá zásielka príde najskôr", "Porovnaj deň doručenia s termínom.", "Over, či na tento materiál stačí daný obal."],
     "dĺžka": ["Dĺžka aj pravidlo pre les", "Iba dĺžka najkratšieho chodníka", "Porovnaj dĺžku s limitom.", "Over, či treba značenie a či ho chodník má."],
-    "vlastná": ["Autorstvo aj doterajšie zverejnenie", "Iba to, kto fotku posiela", "Over, kto fotku vytvoril.", "Zisti, či už fotka niekde vyšla."]
+    "vlastná": ["Autorstvo aj doterajšie zverejnenie", "Iba to, kto fotku posiela", "Over, kto fotku vytvoril.", "Zisti, či už fotka niekde vyšla."],
+    "odchod od školy": ["Čas pri škole aj čas pri kine po presune pešo", "Iba príchod autobusu pred začiatkom filmu", "Skontroluj, či Nela stihne odchod od školy.", "K príchodu autobusu pripočítaj čas chôdze a porovnaj výsledok s dohodnutým časom."],
+    "prestávka po vete": ["Čo režisérovi prekáža pri prechode od slov k hudbe", "Iba to, čo navrhla Tamara"],
+    "výpožičky": ["Čo knihovníčka počíta", "Koľko kníh žiaci naozaj dočítali"],
+    "presunutý deň": ["Obe správy a pôvodný čas", "Len deň, keď prišla druhá správa", "Pripočítaj dva dni k pôvodnému dňu tréningu.", "Od pôvodného času odpočítaj pol hodiny."],
+    "vek alebo sprievod": ["Vek so zohľadnením výnimky, súhlas a termín prihlášky", "Samotný vek bez výnimky", "Over, či pri tomto veku treba sprievod a či je zabezpečený.", "Skontroluj súhlas rodiča.", "Porovnaj deň odovzdania prihlášky s termínom."],
+    "počet hlasov": ["Počty hlasov aj ich podiely v oboch anketách", "Iba rozdiel v počte hlasov", "Porovnaj počty hlasov za stenu.", "V každej ankete vydeľ počet hlasov za stenu počtom účastníkov."],
+    "záver o súhlase": ["Čo z pravidla vyplýva s istotou", "Čo by si redakcia mohla vybrať", "Skús si predstaviť autora, ktorý súhlasil, ale jeho text nevyšiel.", "Skontroluj, či udelenie súhlasu zaručuje aj vydanie."],
+    "prvá správa": ["Spoločná časť oboch správ", "Stačí, čo potvrdzuje jedna správa", "Porovnaj poradie udalostí s prvou správou.", "Porovnaj poradie udalostí s druhou správou."],
+    "kapacita": ["Počet miest a konečná suma za všetkých", "Iba najnižšie nájomné", "Porovnaj počet miest s počtom členov.", "Pripočítaj všetky poplatky za celú skupinu."],
+    "odklad rozhodnutia": ["Čo už bolo rozhodnuté a čo zostáva otvorené", "Iba to, čo navrhovala žiacka rada"],
+    "rozsah bez názvu": ["Počet slov bez názvu a výnimka pri zverejnení", "Celkový údaj na počítadle", "Odpočítaj slová názvu a skontroluj obe hranice.", "Odliš zverejnenie na blogu od uzavretého čítania."],
+    "rovnaké svetlo": ["Čo má zostať rovnaké a čo sa má meniť", "Počet semien, ktoré vyklíčili v pôvodnom pokuse", "Skontroluj osvetlenie oboch skupín.", "Over, či sa porovnávajú rôzne frekvencie zalievania.", "Porovnaj celkové množstvo vody za čas pokusu."]
   };
   function readingSteps(t, answer) {
     const { need, options } = t.story;
     const [focus, trap, ...checks] = readingFocus[need[0]] || [t.own ? "Činnosť z otázky" : "Údaj, na ktorý sa pýta otázka", "Najčastejšie slovo v texte"];
     const first = ask("Čo rozhoduje pri otázke „" + t.title + "“?", [focus, "Vráť sa k vete, ktorá obsahuje tento údaj."],
       [trap, t.story.hint || t.hints[0]]);
-    if (need.length === 2 && checks.length === 2) {
+    if (need.length >= 2 && checks.length === need.length) {
       const [, ...facts] = options.find(([label]) => label === answer);
       const missed = checks.filter((_, i) => !facts.includes(need[i]));
-      const labels = ["Obe", "Iba jednu", "Ani jednu"];
+      const labels = need.length === 2 ? ["Obe", "Iba jednu", "Ani jednu"] : ["Všetky tri", "Dve", "Jednu", "Ani jednu"];
       const correct = labels.splice(missed.length, 1)[0];
       return [first, ask("Koľko podmienok vieš pre možnosť „" + answer + "“ potvrdiť z textu?",
-        [correct, missed.length ? missed.join(" ") : "Obe podmienky sedia. Ktorá časť textu potvrdzuje každú z nich?"],
+        [correct, missed.length ? missed.join(" ") : "Všetky podmienky sedia. Ktorá časť textu potvrdzuje každú z nich?"],
         ...labels.map(label => [label, checks.join(" ")]))];
     }
     const support = E.audit(t).answers.includes(answer);
@@ -192,6 +236,12 @@
 
   function challenge(task) {
     switch (task.rule || task.type) {
+      case "sum": return ask("Každé číslo od tretieho je súčtom dvoch predchádzajúcich. V rade 3, 5, 8, 13 chce Erik ďalej sčítať 5 a 13. Kde sa pomýlil?",
+        ["Preskočil číslo 8.", "Pre nový súčet vezmi susedné čísla tesne pred otáznikom."],
+        ["Mal sčítať 5 a 8.", "Týmto súčtom získal už číslo 13. Ako sa posunie dvojica?"]);
+      case "scale": return ask("Vždy zdvojnásob číslo a potom odčítaj 3. V rade 7, 11, 19 dostala Eva ako ďalšie číslo 32. Ktorý zápis vystihuje jej chybu?",
+        ["(19 − 3) × 2", "Odčítala pred násobením. Tým zdvojnásobila aj odčítanú trojku."],
+        ["19 × 2 − 3", "V tomto zápise sa násobí ako prvé. Vyjde ti naozaj 32?"]);
       case "step": return ask("V rade 21, 17, 13 má byť stály rozdiel. Filip chce k poslednému číslu pridať 4. Kde sa pomýlil?",
         ["Otočil smer kroku.", "Od 21 po 17 sa posunieš o štyri nadol. Aj ďalší krok musí klesať."],
         ["Zle určil veľkosť kroku.", "Vzdialenosť medzi 21 a 17 je presne štyri. Čo ešte treba určiť?"]);

@@ -2,33 +2,37 @@
   "use strict";
   const E = BystroEngine;
   const Study = BystroStudy;
-  const initialLevels = () => Object.fromEntries(E.types.map(t => [t.id, 1]));
+  const initialLevels = () => Object.fromEntries(E.types.map(t => [t.id, 2]));
   const newId = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
   const newState = () => ({ version: 1, active: null, history: [], levels: initialLevels(), variants: {}, next: 0 });
   const newEntry = task => ({ id: newId(), task, attempts: [], hints: 0, solved: false, draft: "", reason: "", review: false });
   const newSeed = () => Math.floor(Math.random() * 4294967296);
   const example = task => JSON.stringify(task.values || task.people || task.pair || task.title);
+  const skill = t => t.type + t.level + (t.ruleOptions ? ":" + t.rule : "");
 
   function standardTask(state) {
     const regular = E.types[state.next % E.types.length].id;
     const previous = state.active?.past.at(-1);
     const day = Study.today();
-    const due = !previous?.scheduled && Object.values(state.reviews || {})
-      .filter(item => item.dueDay <= day && item.type !== previous?.type)
-      .sort((a, b) => a.dueDay - b.dueDay)[0];
+    const pending = !previous?.scheduled && Object.entries(state.reviews || {})
+      .filter(([, item]) => item.dueDay <= day && item.type !== previous?.type && item.level <= state.levels[item.type])
+      .sort(([, a], [, b]) => a.dueDay - b.dueDay)[0];
+    const due = pending?.[1];
     const type = due?.type || regular;
     const level = due?.level || state.levels[type];
     const key = type + level;
     let variant = state.variants[key] || 0;
     const first = type === "series" && state.next === 0 && !variant;
     const seed = newSeed();
-    const review = state.reviews?.[key];
-    let task = E.generate(type, level, seed, variant, first);
+    let task = E.generate(type, level, seed, variant, first, due?.rule);
+    const reviewKey = pending?.[0] || skill(task);
+    const review = state.reviews?.[reviewKey];
     // Avoid testing memory of the original numbers, names or text on a return visit.
     for (let i = 1; i <= 4 && review?.example === example(task); i++) {
-      task = E.generate(type, level, seed + i * 104729, ++variant);
+      task = E.generate(type, level, seed + i * 104729, ++variant, task.rule);
     }
     const entry = newEntry(task);
+    entry.reviewKey = reviewKey;
     entry.scheduled = review?.dueDay <= day;
     state.variants[key] = variant + 1;
     return entry;
@@ -53,17 +57,22 @@
     const data = record(entry);
     state.active.past.push(data);
     if (data.own || (!data.tried && !data.hints)) return;
-    const key = data.type + data.level;
+    const key = entry.reviewKey || skill(entry.task);
     const clean = independent(data);
     // A regular task may also become due while it is open overnight.
     if (!clean || data.scheduled || state.reviews?.[key]?.dueDay <= entry.answeredDay) {
       state.reviews ??= {};
-      state.reviews[key] = { type: data.type, level: data.level, example: example(entry.task),
+      state.reviews[key] = { type: data.type, level: data.level, rule: data.rule, example: example(entry.task),
         ...Study.schedule(state.reviews[key], clean, entry.answeredDay) };
     }
     if (state.levels[data.type] === data.level) {
+      const struggled = data.wrong + data.hints > 0;
+      state.struggles ??= {};
       if (clean) state.levels[data.type] = Math.min(3, data.level + 1);
-      else if (data.wrong >= 2 || data.hints >= 2) state.levels[data.type] = Math.max(1, data.level - 1);
+      else if (data.wrong + data.hints >= 2 || (struggled && state.struggles[data.type] === data.level)) {
+        state.levels[data.type] = Math.max(1, data.level - 1);
+      }
+      state.struggles[data.type] = struggled ? data.level : 0;
     }
     if (data.solved && data.type === E.types[state.next % E.types.length].id) state.next++;
   }
@@ -105,6 +114,8 @@
     ratio: "V číselných radoch nesedel spoločný násobok.",
     growing: "V číselných radoch nesedela zmena rozdielov.",
     woven: "V preložených radoch nesedel krok jednej zo skupín.",
+    sum: "V číselných radoch nesedel súčet dvoch predchádzajúcich čísel.",
+    scale: "V číselných radoch nesedelo násobenie s následnou úpravou.",
     order: "Navrhnuté poradie nesplnilo všetky podmienky.",
     truth: "Priradené úlohy nesúhlasili so všetkými výrokmi.",
     analogy: "V druhej dvojici sa zmenil vzťah slov.",

@@ -16,7 +16,12 @@
   function readState() {
     try {
       const data = JSON.parse(localStorage.getItem(key) || "null");
-      return data?.version === 1 && Array.isArray(data.history) && data.levels && data.variants ? data : null;
+      if (data?.version !== 1 || !Array.isArray(data.history) || !data.levels || !data.variants) return null;
+      // Only move untouched skills to the new starting level. Keep earned levels and open exercises.
+      for (const { id } of E.types) {
+        if (data.levels[id] === 1 && !data.variants[id + 1] && !data.variants[id + 2]) data.levels[id] = 2;
+      }
+      return data;
     } catch { return null; }
   }
   function save() {
@@ -78,6 +83,7 @@
       Words.next(state.words);
       save();
     }
+    if (view === "words" && Words.refreshChoices(state.words.current)) save();
     for (const link of document.querySelectorAll(".nav-link")) {
       if (link.id === "nav-" + view) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -163,6 +169,11 @@
         ...t.values.map(v => el("span", "tile", String(v))), el("span", "tile unknown", "?"));
       box.setAttribute("role", "img");
       box.setAttribute("aria-label", "Číselný rad " + t.values.join(", ") + ", otáznik.");
+      if (t.ruleOptions) {
+        const options = el("details", "rule-options", el("summary", "", "Možné pravidlá"),
+          el("ul", "problem-list", ...t.ruleOptions.map(rule => el("li", "", E.rules[rule]))));
+        return el("div", "", box, options);
+      }
       return box;
     }
     if (t.type === "order") return el("ul", "problem-list", ...t.clues.map(c => el("li", "", c.text)));
@@ -242,7 +253,7 @@
     const { input, caption } = field("input", "answer", "Tvoja odpoveď", entry.draft, t.choices ? "Vyber možnosť alebo napíš písmeno" : "Napíš číslo…");
     input.type = "text"; input.maxLength = 220; input.setAttribute("enterkeyhint", "done");
     if (t.choices) {
-      const choices = el("div", "choices");
+      const choices = el("div", t.type === "truth" && t.choices.length > 4 ? "choices pairs-of-names" : "choices");
       choices.setAttribute("role", "group"); choices.setAttribute("aria-label", "Možnosti odpovede");
       t.choices.forEach((c, i) => {
         const b = button("", null, "choice", () => {
@@ -346,7 +357,7 @@
       else if (done) { const badge = el("span", "row-status", icon("check"), el("span", "sr-only", "Precvičené")); row.append(badge); }
       return row;
     });
-    const reminder = Study.nextReview(state.reviews);
+    const reminder = Study.nextReview(Object.values(state.reviews || {}).filter(item => item.level <= state.levels[item.type]));
     const teaser = el("a", "case-link", icon("review"), state.caseId != null ? BystroCases[state.caseId].title :
       !state.cases?.[0] ? "Kam zmizol školský pohár?" : "Otvoriť záhady");
     teaser.href = "#zahady";
@@ -366,10 +377,10 @@
     const t = entry.task, check = E.audit(t);
     const logic = t.type === "order" || t.type === "truth";
     const verdict = check.answers.length === 1 ? "Otázka má podľa zadaných podmienok jednu odpoveď." : "Otázku treba upresniť.";
-    const box = note("", "Preverme to spolu", "review", (logic ? "Počet preverených možností je " + check.total + ". " : "") + verdict);
+    const box = note("", "Preverme to spolu", "review", (logic || t.ruleOptions ? "Počet preverených možností je " + check.total + ". " : "") + verdict);
     box.classList.add("review-box");
     let prompt = "Akú inú odpoveď chceš vyskúšať?";
-    if (t.type === "order") prompt = "Napíš celé poradie zľava. Mená oddeľ čiarkami.";
+    if (t.type === "order") prompt = "Napíš celé poradie od prvého miesta. Mená oddeľ čiarkami.";
     if (t.type === "truth") prompt = "Kto podľa teba hovorí pravdu? Mená oddeľ čiarkami.";
     const { input, caption } = field("input", "review-input", prompt, entry.reviewDraft, "Tvoj návrh…");
     input.maxLength = 220;
@@ -417,6 +428,7 @@
   function taskText(t) {
     const lines = [t.intro || ""];
     if (t.type === "series") lines.push(t.values.join(", ") + ", ?");
+    if (t.ruleOptions) lines.push("Možné pravidlá", ...t.ruleOptions.map(rule => E.rules[rule]));
     if (t.type === "order") lines.push(...t.clues.map(c => c.text));
     if (t.type === "truth") lines.push(...t.statements.map((s,i) => t.people[i] + ": " + E.says(s,t.people)));
     if (t.type === "analogy") lines.push(t.pair.join(" : ") + " = " + t.word + " : ?");
@@ -476,10 +488,10 @@
       const tile = button(letter, null, "letter-key", () => {
         Words.place(turn, i);
         const nextTile = turn.tiles.findIndex((_, j) => !turn.slots.includes(j));
-        updatePage(nextTile < 0 ? "check-word" : "letter-" + nextTile);
+        updatePage(Words.ready(turn) ? "check-word" : "letter-" + nextTile);
       });
       tile.id = "letter-" + i;
-      tile.disabled = turn.slots.includes(i);
+      tile.disabled = turn.slots.includes(i) || Words.ready(turn);
       tile.setAttribute("aria-label", "Pridať " + letter.toUpperCase());
       rack.append(tile);
     });
@@ -582,6 +594,7 @@
     } else {
       body.append(el("p", "intro", usage ? "Vyber vetu, v ktorej dáva slovo „" + card.term + "“ zmysel." :
         turn.choices ? "Vyber náhradu za zvýraznené slovo. Význam vety sa musí zachovať."
+        : turn.tiles.length > turn.slots.length ? "Nahraď zvýraznené slovo. Jedno písmeno zostane navyše."
         : "Nahraď zvýraznené slovo. Ťukaj na písmená alebo píš na klávesnici."));
       if (turn.hints) {
         const help = note("hint-note", "Nápoveda", "bulb", card.clue);
@@ -626,7 +639,8 @@
   }
   function caseList() {
     const list = el("div", "case-list");
-    BystroCases.forEach((story, id) => {
+    BystroCases.forEach((_, id) => {
+      const story = Study.storyFor(state, id);
       const game = state.cases?.[id];
       const count = game ? game.solved.length + Number(!!game.current?.solved) : 0;
       const complete = count === story.steps.length;
@@ -638,15 +652,22 @@
           updatePage("case-heading");
         });
       open.id = "case-" + id;
-      list.append(el("section", "card case-file",
+      const file = el("section", "card case-file",
         el("div", "eyebrow", icon("folder"), "Prípad 0" + (id + 1), el("span", "", status)),
-        el("h2", "", story.title), el("p", "", story.intro), open));
+        el("h2", "", story.title), el("p", "", story.intro), open);
+      if (complete && !game.edition) file.append(button("Skúsiť ťažšiu verziu", "review", "text-btn", () => restartCase(id)));
+      list.append(file);
     });
     return list;
   }
+  function restartCase(id) {
+    delete state.cases[id];
+    Study.startCase(state, id);
+    updatePage("case-heading");
+  }
   function casePage() {
     const id = state.caseId;
-    const story = BystroCases[id], game = state.cases?.[id];
+    const story = Study.storyFor(state, id), game = state.cases?.[id];
     if (!story || !game) return caseList();
     const progress = game.current, number = game.solved.length;
     const step = story.steps[number];
@@ -664,11 +685,7 @@
     if (!progress) {
       body.append(note("good", "Rozuzlenie", "circle", story.ending),
         el("p", "intro", "Ktorá stopa ti najviac pomohla? V zápisníku si môžeš pripomenúť celý postup."));
-      const replay = button("Vyriešiť znova", "repeat", "btn", () => {
-        delete state.cases[id];
-        Study.startCase(state, id);
-        updatePage("case-heading");
-      });
+      const replay = button(game.edition ? "Vyriešiť znova" : "Skúsiť ťažšiu verziu", "repeat", "btn", () => restartCase(id));
       const other = BystroCases.findIndex((_, i) => !state.cases[i] || state.cases[i].current);
       if (other < 0) body.append(replay);
       else body.append(el("div", "next-actions", replay, button("Ďalší prípad", "folder", "btn primary", () => {
@@ -677,6 +694,7 @@
       })));
     } else {
       if (!number) body.append(el("p", "intro", story.intro));
+      else if (game.edition) body.append(el("p", "intro", "Ak potrebuješ staršiu stopu, pozri do zápisníka."));
       body.append(el("p", "passage", step.story));
       if (progress.hints) body.append(note("hint-note", "Nápoveda", "bulb", step.hints.slice(0, progress.hints).join(" ")));
       body.append(quickQuestion(step, progress, index => Study.caseAnswer(state, index)));
@@ -719,6 +737,22 @@
       const details = el("details", "record-details", el("summary", "", day + " · " + time +
         (item.words ? " · Synonymá" : item.mystery ? " · " + item.report.types : "")),
         el("dl", "report", ...rows.map(([label, value]) => el("div", "report-row", el("dt", "", label), el("dd", "", value)))));
+      if (item.logs) {
+        const breakdown = el("details", "breakdown", el("summary", "", "Ako mi išli jednotlivé typy úloh?"));
+        for (const type of E.types) {
+          const attempts = item.logs.filter(e => !e.own && e.type === type.id && e.tried);
+          if (!attempts.length) continue;
+          const levels = [1, 2, 3].map(level => {
+            const tasks = attempts.filter(e => e.level === level);
+            return tasks.length ? levelNames[level] + " " + tasks.filter(S.independent).length + "/" + tasks.length : "";
+          }).filter(Boolean);
+          breakdown.append(el("p", "", el("strong", "", type.name), " · " + levels.join(" · ")));
+        }
+        if (breakdown.childElementCount > 1) {
+          breakdown.append(el("p", "help", "Samostatne na prvý pokus / všetky skúšané úlohy na danej úrovni."));
+          details.append(breakdown);
+        }
+      }
       details.open = i === 0;
       wrap.append(el("article", "card record-card", details));
     });
@@ -783,7 +817,9 @@
     const ruleWrap = el("div");
     const ruleLabel = el("label", "field-label", "Pravidlo radu"); ruleLabel.htmlFor = "own-rule";
     const select = el("select"); select.id = "own-rule";
-    for (const [value, label] of [["", "Vyber pravidlo"], ["step", "Stály rozdiel"], ["ratio", "Stály násobok"], ["growing", "Rozdiely sa menia rovnomerne"], ["woven", "Dva preložené rady so stálymi rozdielmi"]]) {
+    for (const [value, label] of [["", "Vyber pravidlo"], ["step", "Stály rozdiel"], ["ratio", "Stály násobok"],
+      ["growing", "Rozdiely sa menia rovnomerne"], ["woven", "Dva preložené rady so stálymi rozdielmi"],
+      ["sum", "Súčet dvoch predchádzajúcich čísel"], ["scale", "Násobenie a stála úprava"]]) {
       const opt = el("option", "", label); opt.value = value; select.append(opt);
     }
     select.value = ownRule; select.addEventListener("change", () => { ownRule = select.value; result.replaceChildren(); });

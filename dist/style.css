@@ -126,6 +126,8 @@ details p { margin-top: 6px; }
 .history-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 17px; }
 .record-card + .record-card { margin-top: 13px; }
 .record-details > summary { font-size: 1.06rem; color: var(--ink); }
+.breakdown { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; font-size: .9375rem; }
+.breakdown p { margin-top: 7px; }
 .report { display: grid; gap: 0; margin-top: 10px; }
 .report-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e1e8dc; }
 .report-row:last-child { border-bottom: 0; }
@@ -275,6 +277,17 @@ dialog::backdrop { background: #12291dd0; opacity: .54; }
 
 .confidence, .eyebrow, .review-date, .case-link { display: flex; gap: 8px; align-items: center; font-size: .875rem; font-weight: 650; }
 .confidence { flex-wrap: wrap; margin-block: 12px 18px; color: var(--muted); }
+.rule-options { font-size: .9375rem; margin-block: -6px 16px; }
+.pair { overflow-wrap: anywhere; }
+@media (max-width: 530px) {
+  .pairs { grid-template-columns: minmax(0, 1fr); }
+}
+.pairs-of-names { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 430px) {
+  .pairs-of-names .choice { padding-inline: 5px; gap: 5px; font-size: .9rem; }
+  .pairs-of-names .choice-key { min-width: 20px; }
+  .sequence.long .tile { min-width: 27px; padding: 0 3px; font-size: 1.15rem; }
+}
 .confidence-choice { padding: 7px 13px; min-height: 40px; border: 1px solid var(--line); background: white; border-radius: 22px; }
 .confidence-choice[aria-pressed=true] { border-color: var(--green); color: var(--green-dark); background: var(--green-light); }
 .review-date { color: var(--muted); margin-block: 10px 15px; }

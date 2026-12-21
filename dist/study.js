@@ -35,14 +35,18 @@
     progress.attempts.push(index);
     progress.solved = index === 0;
   }
+  function storyFor(state, id = state.caseId) {
+    const game = state.cases?.[id];
+    return game && !game.edition ? BystroOriginalCases[id] : BystroCases[id];
+  }
   function startCase(state, id) {
     const story = BystroCases[id];
     state.cases ??= {};
     state.caseId = id;
-    state.cases[id] ??= { solved: [], current: question(story.steps[0]) };
+    state.cases[id] ??= { edition: 2, solved: [], current: question(story.steps[0]) };
   }
   function caseAnswer(state, index) {
-    const story = BystroCases[state.caseId];
+    const story = storyFor(state);
     const game = state.cases[state.caseId];
     const step = game.current;
     if (!step || step.solved) return;
@@ -64,12 +68,12 @@
     });
   }
   function advanceCase(state) {
-    const story = BystroCases[state.caseId];
+    const story = storyFor(state);
     const game = state.cases[state.caseId];
     if (!game.current?.solved) return;
     game.solved.push(game.current);
     const step = story.steps[game.solved.length];
     game.current = step ? question(step) : null;
   }
-  globalThis.BystroStudy = { today, schedule, nextReview, question, choose, startCase, caseAnswer, advanceCase };
+  globalThis.BystroStudy = { today, schedule, nextReview, question, choose, storyFor, startCase, caseAnswer, advanceCase };
 })();

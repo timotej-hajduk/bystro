@@ -5,6 +5,7 @@ require("./dist/engine.js");
 require("./dist/own.js");
 require("./dist/study.js");
 require("./dist/cases.js");
+require("./dist/original-cases.js");
 require("./dist/coach.js");
 require("./dist/session.js");
 require("./dist/usage.js");
@@ -19,10 +20,76 @@ test("Every offered task has exactly one answer at each difficulty", () => {
     assert.equal(answers.length, 1);
     assert.ok(E.grade(t, answers[0]).ok);
     assert.equal(new Set(t.hints).size, t.hints.length);
+    if (t.choices) assert.equal(new Set(t.choices.map(E.norm)).size, t.choices.length);
+    if (t.ruleOptions) {
+      const matches = t.ruleOptions.filter(rule => E.audit({ ...t, rule, ruleOptions: null }).answers.length);
+      assert.deepEqual(matches, [t.rule]);
+      assert.equal(t.intro.includes(E.rules[t.rule]), false);
+    }
     if (id === "order") assert.equal(total, t.people.reduce((n, _, i) => n * (i + 1), 1));
     if (id === "truth") assert.equal(total, 2 ** t.people.length);
     if (["order", "truth"].includes(id)) assert.equal(models.length, 1);
-    if (t.choices) assert.equal(t.choices.filter(c => E.grade(t,c).ok).length, 1);
+    if (t.choices) {
+      assert.equal(t.choices.filter(c => E.grade(t,c).ok).length, 1);
+      for (const [i, label] of t.choices.entries()) assert.equal(E.grade(t, String.fromCharCode(65 + i)).answer, label);
+    }
+  }
+});
+test("Harder sequences require identifying the rule. Custom rules still constrain the answer", () => {
+  const examples = [
+    ["sum", [3, 5, 8, 13, 21], "34"],
+    ["scale", [5, 13, 37, 109], "325"],
+    ["scale", [8, 13, 23, 43], "83"],
+    ["scale", [2, 1, -1, -5], "-13"]
+  ];
+  for (const [rule, values, expected] of examples) {
+    const text = values.join(", ") + ", ?\nPravidlo: " + E.rules[rule];
+    const t = Own.parse(text).task;
+    assert.deepEqual(E.audit(t).answers, [expected]);
+    assert.ok(E.grade(t, expected).ok);
+    assert.ok(E.proof(t).includes(expected));
+  }
+  assert.ok(Own.parse("3, 5, 8, 14, ?", "sum").error);
+  assert.ok(Own.parse("2, 6, 14, 34, ?", "scale").error);
+  const rules = new Set();
+  for (const level of [2, 3]) for (let i = 0; i < 10; i++) {
+    const t = E.generate("series", level, i + 333, i);
+    assert.ok(t.ruleOptions.length >= 4);
+    rules.add(t.rule);
+  }
+  assert.deepEqual(rules, new Set(["ratio", "growing", "woven", "sum", "scale"]));
+});
+
+test("Logic requires linked clues and supports both kinds of pairs and both order contexts", () => {
+  for (const level of [2, 3]) for (let i = 0; i < 30; i++) {
+    const t = E.generate("truth", level, 67919 * i, i);
+    assert.equal(t.wanted, i % 2 === 0);
+    assert.equal(t.choices.length, level === 2 ? 6 : 10);
+    const all = E.assignments(t.people.length).filter(m => m.filter(Boolean).length === t.truths);
+    const fits = (m, j) => m[j] === E.statementValue(m, t.statements[j]);
+    for (let j = 0; j < t.people.length; j++) {
+      assert.ok(all.filter(m => fits(m, j)).length > 1);
+      if (level === 3) for (let k = 0; k < j; k++) {
+        assert.ok(all.filter(m => fits(m, j) && fits(m, k)).length > 1);
+      }
+    }
+    const order = E.generate("order", level, 67919 * i, i);
+    assert.equal(order.title.includes("vystúpi"), i % 2 === 1);
+    const needed = order.clues.filter(clue => E.audit({ ...order, clues: order.clues.filter(c => c !== clue) }).answers.length > 1);
+    assert.ok(needed.length >= 2);
+  }
+});
+
+test("Every verbal level has eight distinct prompts and explains the relationship or evidence", () => {
+  for (const type of ["analogy", "reading"]) {
+    const prompts = new Set();
+    for (const l of [1, 2, 3]) for (let i = 0; i < 8; i++) {
+      const t = E.generate(type, l, 123, i);
+      prompts.add(t.story?.text || [...t.pair, t.word].join("/"));
+      assert.ok(t.story?.proof || t.explanation);
+      assert.ok(t.choices.length === 4);
+    }
+    assert.equal(prompts.size, 24);
   }
 });
 test("Each custom format is verified. Ambiguous, contradictory and unparsed inputs stay ungraded", () => {
@@ -44,7 +111,8 @@ test("Each custom format is verified. Ambiguous, contradictory and unparsed inpu
 test("Wrong answers, hints and resuming a custom interruption preserve the current exercise", () => {
   const state = S.newState(); S.start(state);
   const original = state.active.current;
-  assert.deepEqual(original.task.values, [4, 7, 10, 13]);
+  assert.deepEqual(original.task.values, [5, 9, 15, 23, 33]);
+  assert.equal(original.task.level, 2);
   assert.ok(S.answer(original, "nečíslo").invalid);
   assert.equal(original.attempts.length, 0);
   S.answer(original, "0"); original.hints = 1; original.reason = "Skúšam rozdiely.";
@@ -60,11 +128,36 @@ test("Types rotate. Independent answers increase difficulty and repeated struggl
   const state = S.newState(); S.start(state);
   for (const { id } of E.types) {
     const entry = state.active.current; assert.equal(entry.task.type, id);
-    S.answer(entry, E.audit(entry.task).answers[0]); S.next(state); assert.equal(state.levels[id], 2);
+    assert.equal(entry.task.level, 2);
+    S.answer(entry, E.audit(entry.task).answers[0]); S.next(state); assert.equal(state.levels[id], 3);
   }
-  const e = state.active.current; assert.equal(e.task.level, 2);
+  const e = state.active.current; assert.equal(e.task.level, 3);
   S.answer(e, "-303"); S.answer(e, "-304"); S.answer(e, E.audit(e.task).answers[0]); S.next(state);
+  assert.equal(state.levels.series, 2);
+});
+test("Two small struggles lower only that skill. A harder review waits until recovery", () => {
+  const state = S.newState();
+  for (let i = 0; i < 2; i++) {
+    state.next = 0;
+    S.start(state);
+    const e = state.active.current;
+    e.hints = 1;
+    S.answer(e, E.audit(e.task).answers[0]);
+    S.finish(state);
+  }
   assert.equal(state.levels.series, 1);
+  assert.equal(state.levels.truth, 2);
+  assert.equal(Object.keys(state.reviews).length, 2);
+  for (const review of Object.values(state.reviews)) review.dueDay = Study.today();
+  state.next = 0;
+  S.start(state);
+  const easier = state.active.current;
+  assert.equal(easier.task.level, 1);
+  S.answer(easier, E.audit(easier.task).answers[0]);
+  S.finish(state);
+  S.start(state);
+  assert.equal(state.active.current.task.level, 2);
+  assert.ok(state.active.current.scheduled);
 });
 test("An unfinished session gets one dated report. Only different exercises establish a repeated error", () => {
   const state = S.newState(); S.start(state);
@@ -75,7 +168,7 @@ test("An unfinished session gets one dated report. Only different exercises esta
   assert.deepEqual(Object.keys(single.report), ["types", "success", "repeated", "next"]);
   assert.ok(Number.isFinite(single.date));
   const two = S.summary([single.logs[0], { ...single.logs[0], id: "another" }]);
-  assert.match(two.repeated, /stály rozdiel/);
+  assert.match(two.repeated, /zmena rozdielov/);
 });
 
 test("A wrong answer leads to focused questions. Choices survive a reload and never solve the original task", () => {
@@ -129,27 +222,30 @@ test("A lucky or helped answer schedules the skill without raising difficulty. D
     entry.confidence = confidence;
     if (confidence === "sure") S.answer(entry, "10");
     if (!confidence) entry.challenge = { attempts: [1, 0] };
-    S.answer(entry, "16");
+    S.answer(entry, "45");
     const day = entry.answeredDay;
     const log = S.finish(state);
     assert.ok(!S.independent(log.logs[0]));
-    assert.equal(state.levels.series, 1);
-    assert.equal(state.reviews.series1.dueDay, day + 1);
-    state.reviews.series1.dueDay = day;
+    assert.equal(state.levels.series, 2);
+    assert.equal(state.reviews[entry.reviewKey].dueDay, day + 1);
+    state.reviews[entry.reviewKey].dueDay = day;
     S.start(state);
     const review = state.active.current;
     assert.ok(review.scheduled);
     assert.equal(review.task.type, "series");
-    assert.equal(review.task.level, 1);
+    assert.equal(review.task.level, 2);
+    assert.equal(review.task.rule, entry.task.rule);
+    assert.notDeepEqual(review.task.values, entry.task.values);
     S.answer(review, E.audit(review.task).answers[0]);
     S.next(state);
-    assert.equal(state.reviews.series1.dueDay, day + 3);
+    assert.equal(state.reviews[entry.reviewKey].dueDay, day + 3);
     assert.equal(state.active.current.task.type, "order");
   }
 });
 
 test("A regular exercise clears a matching review even when the previous exercise was scheduled", () => {
   const state = S.newState();
+  for (const { id } of E.types) state.levels[id] = 1;
   const day = Study.today();
   state.reviews = Object.fromEntries(E.types.map(({ id }) =>
     [id + "1", { type: id, level: 1, stage: 0, dueDay: day }]));
@@ -164,7 +260,7 @@ test("A regular exercise clears a matching review even when the previous exercis
   assert.equal(state.active.current.task.level, 2);
 });
 
-test("A reading review skips the earlier passage even if the four-text rotation has wrapped", () => {
+test("A reading review skips the earlier passage even if the text rotation has wrapped", () => {
   const state = S.newState();
   state.next = 4;
   S.start(state);
@@ -172,8 +268,8 @@ test("A reading review skips the earlier passage even if the four-text rotation 
   original.hints = 1;
   S.answer(original, E.audit(original.task).answers[0]);
   S.finish(state);
-  state.reviews.reading1.dueDay = Study.today();
-  state.variants.reading1 = 4;
+  state.reviews.reading2.dueDay = Study.today();
+  state.variants.reading2 = BystroContent.readings.length / 3;
   S.start(state);
   const review = state.active.current.task;
   assert.equal(review.type, "reading");
@@ -182,16 +278,38 @@ test("A reading review skips the earlier passage even if the four-text rotation 
 
 test("Exactly one box, studio lineup and shelf arrangement fit the final clues", () => {
   const [boxes, radio, shelf] = BystroCases.map(story => story.steps.at(-1).options.map(([label]) => label));
-  assert.deepEqual(boxes.filter(box => [box === "Debnu B", box !== "Debnu B", box !== "Debnu A"].filter(Boolean).length === 1), [boxes[0]]);
+  const start = 10 * 60, proposed = 9 * 60 + 45;
+  const allowed = start - 15 <= proposed && proposed <= start - 5;
+  assert.deepEqual(boxes.filter(box => [box === "Debnu B", allowed, box !== "Debnu A"].filter(Boolean).length === 1), [boxes[0]]);
   const rows = people => E.audit({ type: "order", people, clues: [], pos: 0 }).models;
-  const studio = rows(radio).filter(row => row.indexOf("Kapela") + 1 === row.indexOf("Divadelníci") && row[0] !== "Športovci");
+  const studio = rows([...radio, "Redaktori"]).filter(row =>
+    row.indexOf("Kapela") < row.indexOf("Divadelníci") && Math.abs(row.indexOf("Kapela") - row.indexOf("Športovci")) === 2 &&
+    row.indexOf("Redaktori") > Math.max(row.indexOf("Kapela"), row.indexOf("Športovci")));
   assert.deepEqual(studio.map(row => row[1]), [radio[0]]);
-  const books = rows([...shelf, "V zbierke básní"]).filter(row =>
-    row.indexOf("V atlase") + 1 === row.indexOf("V spevníku") && row.indexOf("V kronike") < row.indexOf("V atlase")
-      && row.indexOf("V kronike") > 0 && row.indexOf("V kronike") < 3);
+  const books = rows([...shelf, "V zbierke básní", "V slovníku"]).filter(row => {
+    const gap = name => Math.abs(row.indexOf("V kronike") - row.indexOf(name));
+    return row.indexOf("V atlase") + 1 === row.indexOf("V spevníku") &&
+      gap("V spevníku") === 2 && gap("V slovníku") === 3 && gap("V zbierke básní") === 1;
+  });
   assert.deepEqual(books.map(row => row[2]), [shelf[0]]);
 });
 
+test("Old mystery saves keep their original clues until a fresh playthrough", () => {
+  const state = S.newState();
+  Study.startCase(state, 1);
+  delete state.cases[1].edition;
+  const restored = JSON.parse(JSON.stringify(state));
+  Study.startCase(restored, 1);
+  assert.equal(Study.storyFor(restored), BystroOriginalCases[1]);
+  for (let i = 0; i < 4; i++) {
+    Study.caseAnswer(restored, 0);
+    Study.advanceCase(restored);
+  }
+  assert.equal(restored.history.length, 1);
+  delete restored.cases[1];
+  Study.startCase(restored, 1);
+  assert.equal(Study.storyFor(restored), BystroCases[1]);
+});
 test("Each case saves earned evidence, allows a retry and writes one report without disturbing training", () => {
   let state = S.newState(); S.start(state);
   const paused = JSON.stringify(state.active);
@@ -236,6 +354,17 @@ function solveWord(game, day) {
   assert.ok(turn.solved, card.term);
 }
 
+test("Even a shuffle preserving the letter order conceals every answer, including vplyv", t => {
+  t.mock.method(Math, "random", () => 0.999999);
+  const game = Words.newGame();
+  for (const card of Words.deck) {
+    Words.next(game, 100);
+    assert.equal(game.current.term, card.term);
+    assert.ok(!game.current.tiles.join("").includes(card.answer), card.term);
+    solveWord(game, 100);
+    game.seen[card.term].due = Infinity;
+  }
+});
 test("Every word has tiles, recall and a meaning question with three explained sentences", () => {
   assert.equal(Words.byTerm.size, Words.deck.length);
   const game = Words.newGame();
@@ -261,8 +390,9 @@ test("Every word has tiles, recall and a meaning question with three explained s
       assert.equal(turn.choices.filter(c => c === card.term).length, 1);
       reviewed.add(card.term);
     } else {
-      assert.notEqual(turn.tiles.join(""), card.answer);
-      assert.deepEqual([...turn.tiles].sort(), [...card.answer].sort());
+      assert.ok(!turn.tiles.join("").includes(card.answer));
+      assert.equal(turn.slots.length, card.answer.length);
+      assert.deepEqual(turn.tiles.filter(c => card.answer.includes(c)).sort(), [...card.answer].sort());
     }
     solveWord(game);
     Words.check(game);
@@ -271,6 +401,35 @@ test("Every word has tiles, recall and a meaning question with three explained s
   }
   assert.equal(reviewed.size, Words.deck.length);
   assert.equal(used.size, Words.deck.length);
+});
+test("Updating an old sentence replaces stale options exactly once without losing learning history", () => {
+  const game = Words.newGame();
+  const t = game.current = { term: "novelizácia", usage: true, choices: ["A", "B", "C"], last: "B", guess: "C",
+    solved: false, misses: 1, hints: 1 };
+  assert.equal(Words.refreshChoices(t), true);
+  assert.equal(Words.refreshChoices(t), false);
+  assert.equal(t.last, "");
+  assert.equal(t.guess, "");
+  assert.equal(t.misses, 1);
+  assert.equal(t.hints, 1);
+  solveWord(game);
+  assert.equal(game.round[0].independent, false);
+});
+
+test("An independent start adds a spare letter and a hint makes the next rack simpler", () => {
+  const game = Words.newGame();
+  Words.next(game); solveWord(game);
+  Words.next(game);
+  const t = game.current;
+  assert.equal(t.tiles.length, t.slots.length + 1);
+  const spare = t.tiles.findIndex(c => !Words.byTerm.get(t.term).answer.includes(c));
+  Words.place(t, spare);
+  Words.hint(t); Words.hint(t);
+  assert.deepEqual(t.locked, [0]);
+  assert.ok(!t.slots.includes(spare));
+  solveWord(game);
+  Words.next(game);
+  assert.equal(game.current.tiles.length, game.current.slots.length);
 });
 test("The first meaning question arrives in round one, and calendar reviews override the puzzle count", () => {
   const game = Words.newGame();
@@ -350,14 +509,16 @@ test("Hints pin one letter at a time even with a full rack and repeated letters"
     const t = game.current;
     if (t.choices) { solveWord(game); continue; }
     t.tiles.forEach((_, tile) => Words.place(t, tile));
-    for (let step = 0; step < t.tiles.length; step++) {
+    for (let step = 0; step < t.slots.length; step++) {
       Words.hint(t);
       assert.equal(t.locked.length, step);
-      assert.equal(new Set(t.slots).size, t.tiles.length);
+      assert.equal(new Set(t.slots).size, t.slots.length);
       assert.ok(t.locked.every(pos => t.tiles[t.slots[pos]] === Words.byTerm.get(t.term).answer[pos]));
     }
     assert.ok(!Words.canHint(t));
     Words.check(game);
+    if (t.slots.length === t.tiles.length) assert.ok(t.solved);
+    else if (!t.solved) solveWord(game);
     assert.ok(t.solved);
   }
   assert.equal(Object.keys(game.seen).length, Words.deck.length);

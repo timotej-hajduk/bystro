@@ -1,51 +1,51 @@
 globalThis.BystroCases = [
   {
     title: "Záhada školského pohára",
-    intro: "O dvadsať minút sa začína školský turnaj. Vo vitríne po pohári zostal iba kruh v prachu. Na skle visí žltý lístok.",
+    intro: "Je 9.40. O dvadsať minút sa začína školský turnaj. Vo vitríne po pohári zostal iba kruh v prachu. Na skle visí žltý lístok.",
     ending: "Pod vrstvou novín sa v debne A zaleskne pohár. Na ušku má stužku s nápisom „Prvá disciplína turnaja – pátranie“. Z telocvične sa ozve potlesk. Prvú disciplínu máte za sebou!",
     steps: [
       {
-        story: "Na lístku stojí „Pohár sme dočasne premiestnili. Pozri si poslednú zo štyroch dnešných fotiek vitríny.“",
-        question: "Čo prezrádza slovo „dočasne“?",
+        story: "Na lístku stojí „Pohár sme dočasne premiestnili. Vrátime ho najskôr štvrť hodiny pred začiatkom turnaja a najneskôr päť minút pred ním.“",
+        question: "Ktorý čas návratu pohára by bol v súlade s lístkom?",
         options: [
-          ["Pohár má byť inde len určitý čas.", "Dočasne znamená na obmedzený čas. Presnú dĺžku ešte nepoznáme."],
-          ["Pohár odniesli iba pred chvíľou.", "Ako by si rozlíšila, kedy sa presun začal a ako dlho má trvať?"],
-          ["Pohár sa vráti presne o dvadsať minút.", "Dvadsať minút zostáva do turnaja. Uvádza lístok aj čas návratu pohára?"]
+          ["9.48", "Turnaj je o 10.00. Štvrť hodiny pred ním je 9.45 a päť minút pred ním je 9.55. Čas 9.48 patrí do tohto intervalu."],
+          ["9.44", "Spočítaj, koľko minút by ešte zostávalo do turnaja. Dovoľuje lístok vrátiť pohár tak skoro?"],
+          ["9.56", "Koľko minút pred začiatkom turnaja musí byť pohár už určite na mieste?"]
         ],
-        hints: ["Predstav si dočasnú zastávku počas opravy cesty.", "Oprava raz skončí. Čo to znamená pre zastávku?"],
-        evidence: "Pohár má byť mimo vitríny len určitý čas."
+        hints: ["Najprv zisti, o koľkej sa začne turnaj.", "Oba časové údaje na lístku odpočítaj od začiatku turnaja. Hľadaj čas medzi výsledkami."],
+        evidence: "Podľa žltého lístka smú pohár vrátiť od 9.45 do 9.55 vrátane."
       },
       {
-        story: "Fotoaparát robil zábery v rovnakých časových odstupoch. Prvé tri vznikli o 9.05, 9.12 a 9.19. V albume sú fotky z celej školy zoradené podľa času.",
-        question: "Pod ktorým časom nájdeš štvrtý záber vitríny?",
+        story: "Fotoaparát snímal vitrínu v rovnakých časových odstupoch. Prvá fotka má čas 8.53, tretia 9.11. Na tretej je pohár ešte na mieste, na štvrtej už chýba. Hodiny fotoaparátu celý čas meškali šesť minút.",
+        question: "O koľkej v skutočnosti vznikla štvrtá fotka?",
         options: [
-          ["9.26", "Medzi zábermi uplynulo vždy sedem minút. K 9.19 pripočítame ďalších sedem minút."],
-          ["9.24", "Od posledného záberu by uplynulo päť minút. Porovnaj to s prvými dvoma zábermi."],
-          ["9.33", "Skontroluj počet krokov od tretej fotky po štvrtú. Koľko ich potrebuješ?"]
+          ["9.26", "Od prvej po tretiu fotku uplynulo 18 minút. Jeden odstup je 9 minút. Na štvrtej fotke je čas 9.20. V skutočnosti už bolo 9.26."],
+          ["9.20", "Tento čas by ukazoval fotoaparát. Čo treba ešte urobiť s údajom z jeho hodín?"],
+          ["9.14", "Ak hodiny meškajú, ukazujú skorší čas, než v skutočnosti je. Ktorým smerom ich treba posunúť?"]
         ],
-        hints: ["Sleduj iba minúty.", "Odpočítaj 5 od 12 a potom 12 od 19. Porovnaj výsledky."],
-        evidence: "Posledný záber vitríny vznikol o 9.26."
+        hints: ["Od prvej fotky po tretiu sú dva rovnaké časové odstupy.", "Najprv zisti čas na štvrtej fotke podľa fotoaparátu. Potom oprav meškanie jeho hodín."],
+        evidence: "Po oprave času na fotkách vieme, že o 9.17 bol pohár vo vitríne a o 9.26 už chýbal."
       },
       {
-        story: "Na fotke o 9.26 stojí pri prázdnej vitríne Nina so zatvorenou červenou taškou. Za ňou vidno tri debny. Tomáš vyhlási „Je to jasné. Pohár je v Nininej taške!“",
-        question: "Čo Tomášovi vysvetlíš o jeho závere?",
+        story: "Pohár z vitríny vybrala osoba, ktorá práve mala jediný kľúč. V knihe výpožičiek sú presné časy. Do 9.16 mal kľúč Samo, potom až do 9.27 Nina a po nej Lea. Tomáš porovnal zápisy s časmi priamo na fotkách a podozrieva aj Sama.",
+        question: "Kto mal kľúč počas celého obdobia, keď mohol pohár zmiznúť?",
         options: [
-          ["Je to možné, ale obsah tašky nevidíme.", "Fotka dokazuje, že Nina bola pri vitríne. O obsahu zatvorenej tašky môžeme zatiaľ len hádať."],
-          ["Má pravdu, lebo Nina stojí pri vitríne.", "Mohla by Nina stáť na tom istom mieste aj s prázdnou taškou?"],
-          ["Určite sa mýli, lebo taška je zatvorená.", "Zatvorená taška môže byť plná aj prázdna. Čo z toho fotka vylučuje?"]
+          ["Nina", "Tomáš zabudol opraviť čas na fotkách. Od 9.17 do 9.26 mala kľúč iba Nina. Presnú minútu vybratia pohára nepoznáme."],
+          ["Samo", "Kedy Samo odovzdal kľúč? Pozri v zápisníku, či bol pohár vo vitríne aj po tomto čase."],
+          ["Lea", "Porovnaj čas, keď Lea dostala kľúč, so skutočným časom fotky prázdnej vitríny."]
         ],
-        hints: ["Čo je na fotke priamo viditeľné?", "Predstav si, že v taške sú iba tenisky. Vyzerala by fotka inak?"],
-        evidence: "Obsah tašky nepoznáme. V pozadí sú tri debny."
+        hints: ["Použi skutočné časy oboch fotiek zo zápisníka.", "Na časovej osi vyznač odovzdania kľúča. Medzi ktoré dve odovzdania sa zmestia obe fotky?"],
+        evidence: "Pohár vybrala Nina. Kľúč mala od 9.16 do 9.27."
       },
       {
-        story: "Nina ukáže na debny a podá ti druhú polovicu lístka. „Pohár je v jednej z debien. Pravdu hovorí práve jeden nápis.“ Na A je „Pohár je v B.“ Na B je „Pohár nie je v B.“ Na C je „Pohár nie je v A.“",
+        story: "Nina ukáže na tri debny. Zľava stoja A, B a C. „Pohár je v jednej z nich. Pravdivý je práve jeden nápis.“ Na A je „Pohár je v B.“ Na B je „Podľa žltého lístka smieme pohár vrátiť o 9.45.“ Na C je „Pohár je v niektorej z debien napravo od A.“",
         question: "Ktorú debnu otvoríš?",
         options: [
-          ["Debnu A", "Nápisy na A a B si odporujú, takže jeden z nich vždy hovorí pravdu. Nápis na C preto musí klamať. Pohár je v A."],
-          ["Debnu B", "Ak je pohár v B, skontroluj nápisy na A aj C. Koľko pravdivých nápisov vychádza?"],
-          ["Debnu C", "Ak je pohár v C, prečítaj si oba nápisy so slovom „nie“. Môžu platiť naraz?"]
+          ["Debnu A", "Čas 9.45 je povolený, takže nápis na B hovorí pravdu. Nápis na C musí klamať. Tým vylúčime obe debny napravo od A."],
+          ["Debnu B", "Ak je pohár v B, skontroluj nápisy na A a C. Môžu byť oba pravdivé?"],
+          ["Debnu C", "Aj samotná debna C je napravo od A. Porovnaj jej nápis s tým, čo vieš o čase návratu."]
         ],
-        hints: ["Nápis môže hovoriť aj o inej debne.", "Porovnaj nápisy na A a B. Dá sa, aby oba klamali?"],
+        hints: ["Jeden nápis vieš overiť bez otvárania debien. Pomôže ti zápisník.", "Skontroluj, či čas na debne B patrí do povoleného intervalu. Potom rozhodni, čo musí platiť o nápise na C."],
         evidence: "Jediný pravdivý nápis je na B. Pohár je v debne A."
       }
     ]
@@ -56,48 +56,48 @@ globalThis.BystroCases = [
     ending: "Divadelníci pustia zvyšok nahrávky. „A víťazom je náš školník na lietajúcom bicykli!“ Do vysielania sa dostal iba začiatok pozvánky na štvrtkovú rozhlasovú komédiu.",
     steps: [
       {
-        story: "Vedúca rádia vysvetlí, že krátku úvodnú melódiu, teda zvučku, nahrali včera. Jakub si zapíše „Aj hlásenie o finále nahrali v utorok.“",
-        question: "Čo by si mal Jakub overiť, aby jeho záver platil?",
+        story: "Vedúca rádia hovorí „Zvučku, teda úvodnú melódiu, sme nahrali včera. Hlas bol vtedy nahratý už aspoň 24 hodín. Obe nahrávky vznikli tento týždeň.“ Jakub si zapíše, že celé hlásenie vzniklo včera.",
+        question: "Z ktorého dňa naozaj pochádza nahrávka hlasu?",
         options: [
-          ["Či zvučku aj hlásenie nahrali v ten istý deň.", "Včera bol utorok, ale dátum poznáme iba pri zvučke. K nej mohli pripojiť staršie hlásenie."],
-          ["Či hlásenie počula celá škola.", "Počet poslucháčov nám nepovie, kedy vznikol záznam hlasu."],
-          ["Či zvučka zaznela pred hlásením.", "Poradie pri vysielaní poznáme. Určuje aj dátum nahrávania?"]
+          ["Z pondelka", "Včera bol utorok. Z tohto týždňa zostáva pred utorkom iba pondelok. Jakub si pomýlil nahrávanie hlasu s nahrávaním zvučky."],
+          ["Z utorka", "V utorok vznikla zvučka. Mohli by dve nahrávky vzniknúť v ten istý deň s odstupom aspoň 24 hodín?"],
+          ["Z nedele", "Odstup by bol dostatočný. Patrí však posledná nedeľa do týždňa, v ktorom je dnes streda?"]
         ],
-        hints: ["Rozlišuj deň nahrávania a deň vysielania.", "Na ktorú časť vysielania sa vzťahuje slovo „včera“?"],
-        evidence: "V utorok nahrali zvučku. Dátum nahratia hlasu zatiaľ nepoznáme."
+        hints: ["Vyznač si dni od začiatku tohto týždňa po dnešok.", "Označ deň nahrávania zvučky. Ktorý skorší deň ešte patrí do toho istého týždňa?"],
+        evidence: "Hlas nahrali v pondelok, zvučku v utorok a vysielanie sme počuli v stredu."
       },
       {
-        story: "Zvukár ukryl číslo priečinka s hlásením do hádanky. „Doplň ďalšie číslo v rade 2, 5, 9, 14, ?. Každý ďalší skok je o jeden väčší ako predošlý.“",
+        story: "Zvukár ukryl číslo priečinka s hlásením do radu 2, 5, □, 14, □, 27. Každý štvorec zakrýva jedno celé číslo. Skoky medzi susednými číslami sa vždy zväčšia o rovnakú hodnotu. Číslo priečinka je väčšie zo zakrytých čísel.",
         question: "Ktorý priečinok otvoríš?",
         options: [
-          ["20", "Skoky sú 3, 4 a 5. Nasleduje skok o 6, takže k 14 pripočítame 6."],
-          ["19", "O koľko sa líšia čísla 9 a 14? Porovnaj tento skok so svojím."],
-          ["21", "Tvoj skok má veľkosť 7. O koľko by bol väčší ako skok z 9 na 14?"]
+          ["20", "Prvý skok je 3. Z 5 na 14 sa dostaneme skokmi 4 a 5. Skoky teda rastú o 1. Po skoku o 6 sme na čísle 20 a po skoku o 7 na čísle 27."],
+          ["19", "Skoky zo 14 na 19 a z 19 na 27 sú 5 a 8. Ak by všetky skoky rástli o toľko, ako by si sa dostala z 5 na 14?"],
+          ["21", "Porovnaj skok zo 14 na 21 so skokom z 21 na 27. Sú skoky stále väčšie?"]
         ],
-        hints: ["Napíš si medzi každé dve čísla veľkosť skoku.", "Najskôr predĺž rad skokov. Až potom pripočítaj nový skok k 14."],
-        evidence: "Hlásenie patrí do priečinka číslo 20."
+        hints: ["Od čísla 5 po číslo 14 treba urobiť dva skoky. Aký je ich súčet?", "Prvý skok je 3. Ďalšie dva sú väčšie a spolu dajú 9. Ktoré dve rôzne celé čísla to môžu byť?"],
+        evidence: "V priečinku číslo 20 je nahrávka hlasu."
       },
       {
-        story: "V priečinku 20 sú tri dokumenty. Pri nahrávke je odkaz „Kto bol v štúdiu, zistíš z harmonogramu nahrávania.“",
-        question: "Ktorý dokument je harmonogram?",
+        story: "Na nahrávke chýba dátum, ale pri vete o finále svieti presný čas nahrávania 10.25. Podľa harmonogramu sa v pondelok začínalo o 10.00 a v utorok o 9.45. Každá zo štyroch skupín mala 12 minút. Medzi vstupmi boli trojminútové prestávky. Rozpis dodržali presne.",
+        question: "Počas ktorého vstupu nahrali vetu o finále?",
         options: [
-          ["Časový rozpis vstupov do štúdia", "Harmonogram určuje, kedy majú jednotlivé činnosti prebehnúť."],
-          ["Doslovný prepis odvysielaných viet", "Prepis zachytáva, čo odznelo. Potrebuješ zistiť aj to, kto mal kedy obsadené štúdio."],
-          ["Abecedný zoznam členov rádia", "Zoznam ukazuje, kto je členom rádia. Vieš z neho zistiť poradie nahrávania?"]
+          ["Druhého", "Hlas nahrali v pondelok. Prvý vstup sa skončil o 10.12. Po prestávke trval druhý vstup od 10.15 do 10.27."],
+          ["Tretieho", "Skontroluj deň nahrávania hlasu v zápisníku. Započítala si aj prestávky medzi vstupmi?"],
+          ["Štvrtého", "Koľko času muselo od začiatku nahrávania uplynúť, aby sa vystriedali tri skupiny aj s prestávkami?"]
         ],
-        hints: ["Predstav si, že si chceš rezervovať štúdio na voľnú hodinu.", "V ktorom dokumente by si našla, kedy sa jedna skupina strieda s ďalšou?"],
-        evidence: "Harmonogram ukazuje poradie skupín v štúdiu."
+        hints: ["Harmonogram je časový rozpis. V zápisníku si najprv over, ktorý deň potrebuješ.", "Medzi začiatkami dvoch susedných vstupov uplynie 12 minút nahrávania a ešte jedna prestávka."],
+        evidence: "Veta zaznela o 10.25 počas druhého pondelkového vstupu."
       },
       {
-        story: "Harmonogram potvrdzuje, že hlásenie o finále vzniklo počas druhého z troch pondelkových vstupov. Kapela, divadelníci aj športovci mali po jednom vstupe. Kapela nahrávala hneď pred divadelníkmi. Športovci neboli prví.",
+        story: "Z pondelkového rozpisu sa zotreli názvy skupín. Kapela, divadelníci, športovci a redaktori mali po jednom vstupe. Kapela nahrávala skôr ako divadelníci. Medzi kapelou a športovcami bol práve jeden vstup. Redaktori nahrávali až po kapele aj po športovcoch.",
         question: "Kto nahral hlásenie o finále?",
         options: [
-          ["Divadelníci", "Kapela a divadelníci museli ísť po sebe v tomto poradí. Keby mali druhý a tretí vstup, športovci by boli prví. Divadelníci teda mali druhý vstup."],
-          ["Kapela", "Ak bola kapela druhá, kto musel ísť hneď po nej? Ktorá skupina by potom zostala na začiatku?"],
-          ["Športovci", "Ak boli športovci uprostred, zostali pre kapelu a divadelníkov dve susedné miesta?"]
+          ["Divadelníci", "Kapela a športovci museli mať prvý a tretí vstup, aby sa za nich zmestili redaktori. Kapela nemohla byť tretia, lebo po nej museli ísť ešte aj divadelníci. Tí teda mali druhý vstup."],
+          ["Kapela", "Ak by mala kapela druhý vstup, kde by boli športovci? Zostalo by po nich miesto pre redaktorov?"],
+          ["Športovci", "Ak by mali športovci druhý vstup, kam by si zaradila kapelu, aby bol medzi nimi práve jeden vstup? Kto musí ísť ešte po kapele?"]
         ],
-        hints: ["Nakresli tri políčka a označ prostredné.", "Dvojica kapela a divadelníci môže obsadiť buď prvé dve, alebo posledné dve miesta. Kam sa zmestia športovci?"],
-        evidence: "V pondelok nahrávala kapela, po nej divadelníci a napokon športovci."
+        hints: ["Nakresli štyri políčka a označ hľadaný vstup podľa zápisníka.", "Kapela a športovci môžu obsadiť miesta 1 a 3 alebo 2 a 4. Pri ktorej dvojici zostane miesto pre redaktorov až za oboma?"],
+        evidence: "V pondelok nahrávali postupne kapela, divadelníci, športovci a redaktori. Hlas patrí divadelníkom."
       }
     ]
   },
@@ -107,48 +107,48 @@ globalThis.BystroCases = [
     ending: "V atlase pri mape vášho mesta je plán vysnívanej školy. Nad kresbou mikrofónu stojí „Raz tu chceme mať vlastné rádio.“ Vtom v triede zapraská reproduktor a začne sa školské vysielanie. Ich budúcnosť je tvoja prítomnosť.",
     steps: [
       {
-        story: "Na prvej strane stojí „Hľadaj v pôvodnom sídle školskej knižnice.“ Knižnica postupne sídlila v troch rôznych miestnostiach.",
-        question: "V ktorej miestnosti sa má začať pátranie?",
+        story: "V zošite stojí „Z troch fotiek v archíve vyber tú, ktorá zachytáva knižnicu v jej pôvodnom sídle.“ Knižnica vznikla v roku 1975. V roku uvedenom na obale zošita sa sťahovala druhýkrát, presne šesť rokov po prvom sťahovaní. Všetky tri sídla boli v rôznych miestnostiach.",
+        question: "Z ktorého roku môže byť hľadaná fotka?",
         options: [
-          ["Tam, kde knižnica sídlila pri svojom vzniku.", "Pôvodné sídlo je miesto, kde knižnica začínala."],
-          ["Tam, kam sa knižnica presťahovala prvýkrát.", "Pred prvým sťahovaním už knižnica niekde bola. Ako by si označila práve to miesto?"],
-          ["Tam, kde je knižnica dnes po druhom sťahovaní.", "Dnešné sídlo je súčasné. Aký význam má v odkaze slovo „pôvodné“?"]
+          ["1979", "Prvé sťahovanie bolo v roku 1980, šesť rokov pred rokom 1986. V roku 1979 už knižnica fungovala a stále bola v prvom sídle."],
+          ["1974", "V tom čase sa síce knižnica ešte nesťahovala, ale mohol ju už niekto odfotiť?"],
+          ["1981", "Pôvodné sídlo je to úplne prvé. Odpočítaj od roku na obale šesť rokov. Je rok 1981 pred prvým sťahovaním alebo po ňom?"]
         ],
-        hints: ["V slove „pôvodné“ skús nájsť kratšie príbuzné slovo.", "Predstav si tri miesta na časovej osi. Ktoré bolo na začiatku?"],
-        evidence: "Hľadáme úplne prvé sídlo knižnice."
+        hints: ["Na časovej osi vyznač vznik knižnice a druhé sťahovanie.", "Doplň rok prvého sťahovania. Fotka musela vzniknúť po založení knižnice, ale ešte pred prvým sťahovaním."],
+        evidence: "Fotka pôvodnej knižnice má v archíve rok 1979."
       },
       {
-        story: "Podľa kroniky mala prvá knižnica na okne slnečné hodiny. Všetky okná so slnečnými hodinami smerovali na juh. Erik tvrdí „Zborovňa mala južné okná. Určite teda mala aj slnečné hodiny.“",
-        question: "Kde urobil Erik chybu?",
+        story: "Na fotke má knižnica na okne slnečné hodiny. V škole ich montovali iba na južné okná. Tie boli len na prvom poschodí. Hľadáš jednu z troch miestností. Dnešná učebňa hudby mala južné okná. Klubovňa je na prvom poschodí, zborovňa na druhom. Erik už uteká do učebne hudby.",
+        question: "Čo sa už dá s istotou vyvodiť?",
         options: [
-          ["Obrátil pravidlo. Aj južné okno mohlo byť bez hodín.", "Pravidlo určuje smer okien s hodinami. Nehovorí, že na každom južnom okne boli hodiny."],
-          ["Predpokladal, že hodiny museli byť na severe.", "Erik spomenul iba južné okná. Skontroluj, čo z ich smeru vyvodil."],
-          ["Zabudol, že zborovňa nemohla mať južné okná.", "Zadanie výslovne hovorí, že zborovňa ich mala. Čo ešte o oknách potrebujeme vedieť?"]
+          ["Zborovňa je vylúčená. Ostatné dve miestnosti ešte prichádzajú do úvahy.", "Hodiny vyžadujú južné okno, a teda prvé poschodie. Aj klubovňa mohla mať južné okno. Samotné južné okno v učebni hudby hodiny nezaručuje."],
+          ["Zostáva len učebňa hudby. Ako jediná mala určite južné okná.", "Je učebňa hudby jediná, o ktorej to vieš, alebo jediná, ktorá také okná mohla mať?"],
+          ["Do úvahy prichádzajú všetky tri. Smer okien zborovne nepoznáme.", "Čo sa dá o oknách zborovne zistiť z poschodia, na ktorom bola?"]
         ],
-        hints: ["Skús podobnú vetu. Všetky mačky sú zvieratá. Platí to aj naopak?", "Predstav si dve južné okná a hodiny len na jednom z nich. Porušuje to pravidlo z kroniky?"],
-        evidence: "Južná strana nestačí. Potrebujeme nájsť priamo slnečné hodiny."
+        hints: ["Postupuj od slnečných hodín cez smer okna až po poschodie.", "Každé južné okno bolo na prvom poschodí. Muselo byť každé okno na prvom poschodí južné?"],
+        evidence: "Knižnica bola na prvom poschodí. Treba ešte rozlíšiť učebňu hudby a klubovňu."
       },
       {
-        story: "Na fotke prvej knižnice spoznáš dnešnú učebňu hudby aj jej slnečné hodiny. Číslo police ukrýva rad 2, 20, 5, 18, 8, 16, ?. Na nepárnych miestach je stály rozdiel. Na párnych tiež, ale iný.",
-        question: "Ktoré číslo má hľadaná polica?",
+        story: "Podľa starého plánu mala klubovňa všetky okná na sever. V učebni hudby nájdeš šifru „3, 23, 5, 20, 7, 17, …“. Striedajú sa v nej dva rady, každý s vlastným stálym krokom. Posledná číslica roku na fotke z archívu určuje, na ktorom mieste v šifre je číslo police. Miesta počítaj od jednotky.",
+        question: "Ktorú policu preskúmaš?",
         options: [
-          ["11", "Otáznik je na siedmom mieste. Nepárne miesta tvoria rad 2, 5, 8, 11 so stálym rozdielom 3."],
-          ["14", "Takto pokračuje rad 20, 18, 16 na párnych miestach. Na ktorom mieste je otáznik?"],
-          ["19", "K číslu 16 si pridala 3. Patria 16 a otáznik do toho istého radu?"]
+          ["11", "Rok 1979 určuje deviate miesto. Nepárne miesta postupne obsadia čísla 3, 5, 7, 9 a 11. Na deviatom je teda 11."],
+          ["9", "Deviatka nasleduje hneď za zobrazenými číslami. Na koľkom mieste v celom rade sa tam ocitne?"],
+          ["14", "Takto pokračuje rad 23, 20, 17. Ktoré miesta obsadzuje tento rad a ktoré miesto hľadáš?"]
         ],
-        hints: ["Očísluj si miesta od 1 po 7.", "Vypíš si iba čísla z prvého, tretieho a piateho miesta. Ako na ne nadväzuje siedme miesto?"],
+        hints: ["V zápisníku nájdi rok na fotke. Jeho posledná číslica určuje miesto, nie hodnotu na ňom.", "Očísluj si políčka od jednotky. Do prvého, tretieho a piateho patria 3, 5 a 7. Pokračuj až po hľadané miesto."],
         evidence: "V dnešnej učebni hudby hľadáme policu číslo 11."
       },
       {
-        story: "Na polici 11 sú v jednom rade atlas, spevník, kronika a zbierka básní. Názvy zakrýva papier. Zošit prezrádza, že atlas je hneď naľavo od spevníka. Kronika stojí naľavo od atlasu a nie je na kraji. Odkaz je v tretej knihe zľava.",
+        story: "Na polici sú v jednom rade atlas, spevník, kronika, slovník a zbierka básní. Názvy zakrýva papier. Atlas je hneď naľavo od spevníka. Medzi kronikou a spevníkom je jedna kniha, medzi kronikou a slovníkom sú dve. Zbierka básní stojí hneď vedľa kroniky. Odkaz je v tretej knihe zľava.",
         question: "V ktorej knihe nájdeš odkaz?",
         options: [
-          ["V atlase", "Napravo od kroniky musia byť aspoň dve knihy. Keďže nie je na kraji, je druhá. Za ňou stoja atlas a spevník. Atlas je tretí."],
-          ["V spevníku", "Ak by bol spevník tretí, atlas by bol druhý. Zostalo by naľavo od neho miesto pre kroniku mimo kraja?"],
-          ["V kronike", "Ak by bola kronika tretia, koľko miest by zostalo napravo od nej pre atlas a spevník?"]
+          ["V atlase", "Ak by spevník stál naľavo od kroniky, atlas by zabral jediné možné miesto slovníka. Napravo od kroniky teda stoja atlas, spevník a slovník. Zbierke zostáva miesto naľavo od kroniky. Atlas je tretí."],
+          ["V spevníku", "Ak je spevník tretí, kronika musí byť na jednom z krajov. Kam sa v každom z týchto dvoch prípadov zmestia ostatné knihy?"],
+          ["V kronike", "Ak je kronika v strede, koľko kníh môže byť najviac medzi ňou a slovníkom?"]
         ],
-        hints: ["Nakresli štyri miesta a vyznač dve, kde môže stáť kronika mimo kraja.", "Napravo od kroniky sa musia vedľa seba zmestiť atlas aj spevník."],
-        evidence: "Zľava stoja zbierka básní, kronika, atlas a spevník. Odkaz je v atlase."
+        hints: ["Nakresli päť miest. Ak sú medzi dvoma knihami dve ďalšie, o koľko sa líšia čísla ich miest?", "Označ kroniku. Skús dať spevník o dve miesta naľavo od nej a atlas tesne pred spevník. Ostane miesto pre slovník?"],
+        evidence: "Zľava stoja zbierka básní, kronika, atlas, spevník a slovník. Odkaz je v atlase."
       }
     ]
   }

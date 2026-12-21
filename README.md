@@ -10,15 +10,23 @@ Na iPhone otvor aplikáciu zo statického HTTPS hostingu. Na hosting sa nahráva
 
 ## Tréning po krokoch
 
+Pri novom type úlohy začínaš na strednej úrovni. Samostatná správna odpoveď na prvý pokus posunie daný typ o úroveň vyššie. Pri opakovaných chybách alebo potrebe viacerých nápovied tréner náročnosť zníži. V denníku otvor **Ako mi išli jednotlivé typy úloh?** a porovnaj výsledky na jednotlivých úrovniach.
+
+V číselných radoch na strednej a vyššej úrovni najprv odhaľ pravidlo. Zoznam **Možné pravidlá** ukáže, z čoho vyberáš. Tréner preverí všetky pravidlá v zozname. Pri úlohách s poradím a výrokmi preverí všetky možné poradia a rozdelenia rolí.
+
 Pred prvým pokusom môžeš označiť **Viem to**, **Váham** alebo **Tipujem**. Keď odpoveď nesedí, zvoľ **Prejsť po krokoch**. Ak si označíš **Viem to** a pomýliš sa, prvá otázka sa otvorí sama. Tréner sa pýta na konkrétny krok a po odpovedi vysvetlí, čo treba skontrolovať. K pôvodnej úlohe sa môžeš kedykoľvek vrátiť.
 
 Po správnom tipe alebo váhaní dostaneš doplňujúcu otázku. Občas sa úlohy vymenia a v časti **Teraz učíš ty** hľadáš chybu v cudzom postupe. Vlastný postup si môžeš zapísať a porovnať s riešením. Tréner vyhodnocuje odpovede na pripravené otázky. Voľný text poznámok nehodnotí.
 
 ## Záhady
 
+V náročnejších verziách sa neskoršie otázky opierajú o stopy zo zápisníka. Starší rozpracovaný prípad môžeš dokončiť s pôvodnými otázkami. Potom zvoľ **Skúsiť ťažšiu verziu**.
+
 Vyber si jeden z troch prípadov. Každý spája štyri stopy do príbehu. Ak sa zasekneš, môžeš si vypýtať jednu nápovedu za druhou. V zápisníku nájdeš odhalené stopy aj vysvetlenia. Rozpracované prípady ostanú uložené aj pri prepnutí na tréning. Vyriešený prípad sa zapíše do denníka.
 
 ## Lov na synonymá
+
+Po samostatnom vyriešení môže byť v ďalšej skladačke jedno písmeno navyše. Vtedy ťa naň upozorní zadanie.
 
 V záložke **Synonymá** poskladaj z písmen náhradu za zvýraznené slovo. Písmená vyberaj ťuknutím alebo píš na klávesnici aj bez diakritiky. Ťuknutím na vložené písmeno ho vrátiš. Po chybe ostanú správne písmená na mieste.
 

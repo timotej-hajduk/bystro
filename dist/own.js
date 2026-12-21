@@ -32,7 +32,8 @@
     const phrases = {
       step: ["stály rozdiel", "rozdiel je vždy rovnaký", "vždy pripočítaj rovnaké číslo"],
       ratio: ["stály násobok", "vždy vynásob rovnakým číslom"],
-      growing: ["rozdiely sa menia rovnomerne"], woven: ["dva preložené rady so stálymi rozdielmi"]
+      growing: ["rozdiely sa menia rovnomerne"], woven: ["dva preložené rady so stálymi rozdielmi"],
+      sum: ["súčet dvoch predchádzajúcich čísel"], scale: ["násobenie a stála úprava"]
     };
     const parts = text.trim().replace(/([.?!])\s+/gu, "$1\n").split(/\n+/u).map(s => s.trim()).filter(Boolean);
     const definitions = [];
@@ -52,9 +53,10 @@
     rule = rule || definitions[0];
     if (values.length > 16) return { error: "Zadaj najviac 16 členov radu." };
     if (!Object.hasOwn(E.rules, rule)) return { ruleNeeded: true, error: "Konečný rad môže pokračovať rôzne. Vyber pravidlo, ktoré má platiť." };
-    const minimum = { step: 3, ratio: 3, growing: 4, woven: 5 }[rule];
+    const minimum = { step: 3, ratio: 3, growing: 4, woven: 5, sum: 4, scale: 4 }[rule];
     if (values.length < minimum) return { ruleNeeded: true, error: "Na overenie tohto pravidla treba aspoň " + minimum + (minimum === 5 ? " členov." : " členy.") };
-    const task = E.seriesTask(values.map(x => Number(x.replace("−", "-"))), rule, rule === "woven" ? 3 : rule === "growing" ? 2 : 1);
+    const task = E.seriesTask(values.map(x => Number(x.replace("−", "-"))), rule,
+      ["woven", "scale"].includes(rule) ? 3 : ["growing", "sum"].includes(rule) ? 2 : 1);
     if (!E.audit(task).answers.length) return { ruleNeeded: true, error: "Skontroluj členy aj pravidlo. Tento tréner spracúva rady celých čísel s celočíselným výsledkom." };
     return checked(task);
   }
